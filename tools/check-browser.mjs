@@ -250,6 +250,26 @@ try {
   await page.locator('[data-mode-set=ai]').click();
   assert.equal(await page.locator('.mode-shutter.active').count(), 0);
   await expectMode(page, 'ai');
+  await page.locator('[data-mode-set=science]').click();
+  // A static first frame may arrive before either instrument's normal metrics interval.
+  const early = await quiet.newPage();
+  monitor(early);
+  await early.addInitScript(() => {
+    performance.now = () => 40;
+  });
+  await goto(early, '/');
+  for (const [selector, metric] of [
+    ['#hero-canvas', 'sync'],
+    ['#phase-canvas', 'stress']
+  ]) {
+    const canvas = early.locator(selector);
+    if (!(await canvas.count())) continue;
+    await canvas.scrollIntoViewIfNeeded();
+    await early.waitForFunction(
+      ([selector, metric]) => document.querySelector(selector).dataset[metric] !== undefined,
+      [selector, metric]
+    );
+  }
   await quiet.close();
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const noJs = await plain.newPage();

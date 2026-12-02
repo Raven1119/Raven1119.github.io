@@ -67,7 +67,7 @@
       carrier = { x: 0, v: 0 },
       probe = { x: 0.5, v: 0 };
     let lastTime = performance.now(),
-      lastMetric = 0,
+      lastMetric = -Infinity,
       syncLatched = false,
       syncPulse = -Infinity,
       injectionPulse = -Infinity,
@@ -403,7 +403,7 @@
         syncPulse = now;
         syncLatched = true;
       }
-      if (now - lastMetric > 80) {
+      if (reduced || now - lastMetric > 80) {
         canvas.dataset.sync = coherence.toFixed(5);
         canvas.dataset.lockedChannels = String(lockedChannels);
         lastMetric = now;
@@ -1021,7 +1021,7 @@
       lastTime = performance.now(),
       width = 1,
       height = 1,
-      lastMetric = 0;
+      lastMetric = -Infinity;
     function point(e) {
       const r = canvas.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -1297,7 +1297,7 @@
         }
         ctx.globalAlpha = 1;
       } else drawField(ctx, w, h, now);
-      if (now - lastMetric > 100) {
+      if (reduced || now - lastMetric > 100) {
         canvas.dataset.stress = stress().toFixed(5);
         lastMetric = now;
       }
