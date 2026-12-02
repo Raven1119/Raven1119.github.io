@@ -34,3 +34,7 @@
 Linux 首轮验收发现，减少动态效果时，首次绘制可能早于读数节流窗口。已修复首帧初始化，让两块画布在静止状态下也立即写入读数。
 
 每次发布会在 Linux 上重新安装依赖、构建、执行相同验收并上传通过检查的静态文件。远程构建与部署结果保存在 [GitHub Actions](https://github.com/Raven1119/Raven1119.github.io/actions/workflows/pages.yml)。
+
+## 正式域名
+
+2026 年 12 月 3 日，Linux 验收和部署完成后，从正式域名访问了 Sitemap 中的全部 21 个地址、RSS 和自定义 HTTP 404。线上 JS、CSS、分享图和文章插图共五个文件的 SHA-256 与本地构建产物一致。桌面与手机视口再次验证了深色模式、文章直达刷新、图片解码和公式计算器。[网站](https://raven1119.github.io/) · [此次上线记录](https://github.com/Raven1119/Raven1119.github.io/actions/runs/46963296805)
