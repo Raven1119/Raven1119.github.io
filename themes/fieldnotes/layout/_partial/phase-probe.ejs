@@ -1,0 +1,9 @@
+<figure class="phase-probe" id="phase-probe">
+  <figcaption><span>SIM // PHASE COHERENCE</span><output id="probe-result" aria-live="polite"></output></figcaption>
+  <canvas id="probe-plot" tabindex="0" aria-label="相干度曲线。左右方向键可改变相位差。Use the arrow keys to change phase spacing."></canvas>
+  <div class="probe-controls">
+    <label><span>CHANNELS <output id="probe-count-value">14</output></span><input id="probe-count" type="range" min="2" max="24" step="1" value="14"></label>
+    <label><span>Δφ / RAD <output id="probe-spacing-value">0.17</output></span><input id="probe-spacing" type="range" min="0" max="6.28" step="0.01" value="0.17"></label>
+    <div><button type="button" id="probe-step">STEP</button><button type="button" id="probe-reset">RESET</button></div>
+  </div>
+</figure>

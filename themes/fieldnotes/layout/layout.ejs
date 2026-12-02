@@ -1,0 +1,92 @@
+<%
+const profile = site.data.profile;
+const article = is_post() || Boolean(page.translation_of);
+const original = page.translation_of ? site.posts.findOne({slug: page.translation_of}) : null;
+const translation = is_post() ? note_english(page) : null;
+const isEnglish = Boolean(original);
+const pageLanguage = isEnglish ? 'en' : 'zh-CN';
+const here = url_for(page.path || '/');
+const canonical = new URL(here, config.url).href;
+const section = page.category || page.tag || [page.year, page.month && String(page.month).padStart(2,'0')].filter(Boolean).join(' / ');
+const name = page.title || section || (page.archive ? '研究手记' : '');
+const title = [name, page.current > 1 && ('第 ' + page.current + ' 页'), config.title].filter(Boolean).join(' · ');
+const summary = page.summary || config.description;
+const isHome = is_home();
+const social = full_url_for('/images/raven-field-notes.png');
+%><!doctype html>
+<html lang="<%= pageLanguage %>" data-mode="science"<% if (translation || original) { %> data-reading-lang="<%= pageLanguage %>"<% } %>>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F4F0">
+  <title><%= title %></title>
+  <meta name="description" content="<%= summary %>">
+  <meta name="author" content="<%= profile.name %>">
+  <% if (page.layout === 'missing') { %><meta name="robots" content="noindex"><% } %>
+  <link rel="canonical" href="<%= canonical %>">
+  <% if (translation || original) { %>
+    <link rel="alternate" hreflang="zh-CN" href="<%= full_url_for((original || page).path) %>">
+    <link rel="alternate" hreflang="en" href="<%= full_url_for((translation || page).path) %>">
+  <% } %>
+  <meta property="og:type" content="<%= article ? 'article' : 'website' %>">
+  <meta property="og:site_name" content="<%= config.title %>">
+  <meta property="og:locale" content="<%= isEnglish ? 'en_US' : 'zh_CN' %>">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= summary %>">
+  <meta property="og:url" content="<%= canonical %>">
+  <meta property="og:image" content="<%= social %>">
+  <meta property="og:image:alt" content="Raven / Field notes — Observe the boundary.">
+  <meta name="twitter:card" content="summary_large_image">
+  <% if (article) { %><meta property="article:published_time" content="<%= date_xml((original || page).date) %>"><% } %>
+  <link rel="alternate" type="application/rss+xml" title="<%= config.title %>" href="<%= url_for('/rss.xml') %>">
+  <link rel="icon" href="<%= url_for('/favicon.svg') %>" type="image/svg+xml">
+  <script>
+    try {
+      const root = document.documentElement;
+      if (localStorage.getItem('raven-mode') === 'ai') root.dataset.mode = 'ai';
+      root.lang = root.dataset.readingLang || (localStorage.getItem('raven-lang') === 'en' ? 'en' : 'zh-CN');
+    } catch {}
+  </script>
+  <% for (const font of ['inter','mono','noto']) { %><link rel="stylesheet" href="<%= url_for('/fonts/' + font + '/style.css') %>">
+  <% } %><% if (article || (page.content || '').includes('class="katex')) { %><link rel="stylesheet" href="<%= url_for('/fonts/katex/style.css') %>"><% } %>
+  <link rel="stylesheet" href="<%= url_for('/css/fieldnotes.css') %>">
+  <link rel="stylesheet" href="<%= url_for('/css/reading.css') %>">
+  <script defer src="<%= url_for('/js/site.js') %>"></script>
+  <% if (isHome) { %><script defer src="<%= url_for('/js/instruments.js') %>"></script><% } %>
+  <% if ((original || page).instrument === 'phase') { %><script defer src="<%= url_for('/js/phase-probe.js') %>"></script><% } %>
+</head>
+<body data-index="<%= url_for('/search.json') %>">
+<a class="skip-link" href="#main"><%- tr('跳到正文','Skip to content') %></a>
+<% if (article) { %><div class="reading-progress" id="reading-progress" aria-hidden="true"></div><% } %>
+<header class="site-header">
+  <a class="brand" href="<%= url_for('/') %>"><%= profile.name %> / notes</a>
+  <div class="header-controls">
+    <div class="protocol" role="group" aria-label="Interface protocol">
+      <span>[</span><button type="button" data-mode-set="science" aria-pressed="true">SCIENCE</button><span>|</span><button type="button" data-mode-set="ai" aria-pressed="false">AI</button><span>]</span>
+    </div>
+    <div class="ui-control lang-control" role="group" aria-label="Language">
+      <button type="button" data-lang-set="zh" aria-pressed="<%= !isEnglish %>" <% if (original) { %>data-href="<%= url_for(original.path) %>"<% } %>>ZH</button><span>/</span><button type="button" data-lang-set="en" aria-pressed="<%= isEnglish %>" <% if (translation) { %>data-href="<%= url_for(translation.path) %>"<% } %>>EN</button>
+    </div>
+    <button class="ui-control" id="command-open" type="button" aria-label="搜索与命令 / Search and commands" aria-haspopup="dialog">[ ⌘K ]</button>
+    <button class="ui-control" id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-panel">[ + MENU ]</button>
+  </div>
+</header>
+<nav class="menu-panel" id="menu-panel" aria-label="主导航 / Navigation" hidden>
+  <% theme.navigation.forEach((item, index) => { %>
+    <a href="<%= url_for(item.url) %>" data-nav-zh="<%= item.label %>" data-nav-en="<%= item.en %>" <% if (here === item.url) { %>aria-current="page"<% } %>><span><%= String(index + 1).padStart(2,'0') %> // <%= item.en %></span><small><%- tr(item.label,item.en) %></small></a>
+  <% }); %>
+  <a href="<%= profile.github %>"><span>06 // GitHub ↗</span><small>OPEN SOURCE</small></a>
+  <button type="button" data-command-open><span>⌘K Command</span><small><%- tr('命令面板', 'Command palette') %></small></button>
+</nav>
+<noscript><nav class="no-script-nav"><% theme.navigation.forEach(item => { %><a href="<%= url_for(item.url) %>"><%= item.label %></a> <% }); %></nav></noscript>
+<main class="view active" id="main" tabindex="-1"><%- body %></main>
+<footer class="footer"><span><%= profile.name %> / <%- tr('研究手记','Field notes') %></span><div><a href="<%= url_for('/archives/') %>"><%- tr('归档','Archive') %></a><a href="<%= url_for('/projects/') %>"><%- tr('项目','Projects') %></a><a href="<%= url_for('/about/') %>"><%- tr('关于','About') %></a><a href="<%= url_for('/rss.xml') %>">RSS</a></div><span>Independent research / <%= date(Date.now(), 'YYYY') %></span></footer>
+<dialog class="command-overlay" id="command-overlay" aria-labelledby="command-label">
+  <div class="command-panel">
+    <label id="command-label" class="sr-only" for="command-input"><%- tr('搜索文章、项目或命令','Search notes, projects or commands') %></label>
+    <input class="command-input" id="command-input" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command-list" autocomplete="off" spellcheck="false" placeholder="搜索文章、项目或命令…">
+    <div class="command-list" id="command-list" role="listbox" aria-labelledby="command-label"></div>
+  </div>
+</dialog>
+<div class="mode-shutter" id="mode-shutter" aria-hidden="true"><span class="shutter-label"></span></div>
+</body></html>

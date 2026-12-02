@@ -1,0 +1,5 @@
+<% posts.forEach((post, i) => {
+  const translated = note_english(post);
+  const row = { url: post.path, urlEn: translated?.path, title: post.title, en: translated?.title || post.title_en, number: String(offset + i + 1).padStart(2,'0'), kind: post.categories.last()?.name || 'NOTE', meta: date(post.date, 'YYYY') };
+%><%- partial('_partial/row', {row}) %><% }); %>
+<% if (!posts.length) { %><p class="empty-note"><%- tr('还没有已发布的手记。', 'There are no published notes yet.') %></p><% } %>

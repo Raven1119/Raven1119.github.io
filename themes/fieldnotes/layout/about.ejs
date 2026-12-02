@@ -1,0 +1,13 @@
+<% const p = site.data.profile; %><section class="simple-view shell">
+  <p class="kicker">About <%= p.name %> / <%- tr(p.location, p.en.location) %></p>
+  <h1>Materials and<br><span>intelligence.</span></h1>
+  <div class="about-copy">
+    <p><%- tr(p.about,p.en.about) %></p>
+    <h2><%- tr('研究方向','Research interests') %></h2>
+    <ul class="interest-list"><% p.interests.forEach(item => { %><li><%- tr(item.zh,item.en) %></li><% }); %></ul>
+    <h2><%- tr('教育经历','Education') %></h2>
+    <p><%- tr(p.education,p.en.education) %><br><%- tr(p.stage,p.en.stage) %> · <%- tr('预计 '+p.expected_graduation+' 年毕业','Expected graduation '+p.expected_graduation) %></p>
+    <h2><%- tr('联系方式','Contact') %></h2>
+    <div class="about-links"><a href="<%= p.github %>">GitHub ↗</a><a href="mailto:<%= p.email %>"><%= p.email %></a><button type="button" data-copy="<%= p.email %>" aria-live="polite">[ COPY ]</button></div>
+  </div>
+</section>

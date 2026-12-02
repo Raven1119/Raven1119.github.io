@@ -1,0 +1,33 @@
+<% const profile = site.data.profile, posts = site.posts.sort('-date'), projects = site.data.projects || [];
+const featured = posts.findOne({featured: true}) || posts.first();
+const translated = featured && note_english(featured);
+%><section class="hero shell" aria-labelledby="hero-title">
+  <div class="ghost-index" aria-hidden="true">01</div>
+  <div class="hero-copy">
+    <p class="kicker"><span class="science-only">Independent research / Scientific instruments</span><span class="ai-only">Independent research / Execution surfaces</span></p>
+    <h1 id="hero-title"><b class="science-only">Observe the<br><span>boundary.</span></b><b class="ai-only">Break the<br><span>mechanism.</span></b></h1>
+    <p class="hero-summary"><span class="science-only"><%- tr(profile.bio, profile.en.bio) %></span><span class="ai-only"><%- tr(profile.ai_intro, profile.en.ai_intro) %></span></p>
+    <div class="hero-meta"><span><%= profile.name.toUpperCase() %> / <%= date(Date.now(),'YYYY') %></span><span class="science-only">14 CH / NEURAL SYNC</span><span class="ai-only">1980 POINTS / DODECAHEDRAL CLOUD</span></div>
+  </div>
+  <div class="hero-canvas-wrap"><canvas id="hero-canvas" tabindex="0" aria-label="十四路模拟信号。移入或按回车以同步。Fourteen simulated signals. Hover or press Enter to lock."></canvas></div>
+</section>
+<% if (featured) { %><section class="featured-wrap shell" aria-labelledby="featured-heading">
+  <div class="section-head"><h2 id="featured-heading"><%- tr('本期手记','Featured note') %></h2><span>FEATURED / 01</span></div>
+  <article class="featured-card">
+    <div class="phase-wrap"><canvas class="phase-canvas" id="phase-canvas" tabindex="0" aria-label="模拟相位场。点击或按回车施加扰动。Click or press Enter to perturb the field."></canvas></div>
+    <div class="featured-copy">
+      <div class="feature-number">01 // <%= featured.feature_label || 'NOTE' %></div>
+      <h2><span class="title-bracket title-bracket-open" aria-hidden="true">[</span><%- tr(featured.title, translated?.title || featured.title_en) %><span class="title-bracket title-bracket-close" aria-hidden="true">]</span></h2>
+      <p><%- tr(featured.summary || truncate(strip_html(featured.excerpt || featured.content),{length:110}), translated?.summary || featured.summary_en) %></p>
+      <a class="read-action" href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr('阅读手记 ↗','Read note ↗') %></a>
+    </div>
+  </article>
+</section><% } %>
+<section class="archive shell home-index" aria-labelledby="notes-index">
+  <div class="section-head"><h2 id="notes-index"><a href="<%= url_for('/archives/') %>"><%- tr('研究手记','Research notes') %> ↗</a></h2><span><%= String(posts.length).padStart(2,'0') %> ENTRIES</span></div>
+  <%- partial('_partial/posts', {posts: posts.limit(5), offset: 0}) %>
+</section>
+<section class="archive shell" aria-labelledby="project-index">
+  <div class="section-head"><h2 id="project-index"><a href="<%= url_for('/projects/') %>"><%- tr('代表项目','Selected projects') %> ↗</a></h2><span>PROJECT INDEX</span></div>
+  <% projects.forEach((project,i) => { %><%- partial('_partial/row',{row:{url:'/projects/' + project.slug + '/',title:project.name,number:String(i+1).padStart(2,'0'),kind:project.field,meta:'↗'}}) %><% }); %>
+</section>

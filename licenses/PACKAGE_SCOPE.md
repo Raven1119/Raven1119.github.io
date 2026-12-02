@@ -1,7 +1,5 @@
-# 分发范围
+# 随站点分发的资源
 
-1. 完整 V2 应用及其 app 源码、动效与原版权声明一并保留。`THIRD_PARTY_NOTICES.txt` 是 V2 原文；本包不把有附加条件的许可改称无条件 MIT，也不另发独立动效库。
-2. 命名空间 tokens、静态 primitives、起步示例与包装脚本用于接入同一设计语言。使用完整应用中的第三方实现时保留原许可；本文件不改变第三方权利。
-3. 第 09 页按用户动作加载的馆藏作品未以图片二进制另行打包。用户来稿只在原应用参考项里保留，不作为商业角色或品牌素材授权。未附字体文件。
+当前界面的版式与 Canvas 交互来自站点所有者提供的本地参考设计。博客构建时从锁定的 Fontsource 包复制 Inter、JetBrains Mono 与 Noto Sans SC，并把每个包的许可随字体放在对应的 `/fonts/<名称>/LICENSE.txt`。KaTeX 的样式和字体使用其发行包所附许可，发布在 `/fonts/katex/LICENSE.txt`。
 
-封存应用与单独发布上游组件是不同分发范围。不要将应用内的动效切出为付费或公开组件合集。
+旧版 Construct 主题的版权记录继续保存在 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)，其中的分发范围描述对应旧版设计包。

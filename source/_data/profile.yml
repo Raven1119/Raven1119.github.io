@@ -1,15 +1,22 @@
-# 修改这里即可更新首页、关于页和页脚，无需编辑模板。
 name: Raven
 location: 南京
 education: 南京大学 · 化学系
 stage: 本科大三在读
 expected_graduation: 2028
-bio: 我是 Raven，南京大学化学系本科生。关注 AI Agent 与科研智能体、可复用科研工作流、神经接口材料和高分子膜分离模拟。
-about: 我目前在南京大学化学系读大三，预计于2028年毕业。我的探索横跨材料研究与AI工具开发：一方面关注神经接口材料和高分子膜分离，另一方面探索智能体架构与可复用科研工作流。在这里，我会记录研究过程、技术笔记，以及Lumina、CyberScientist和Noespire的开发进展。
+bio: 我是 Raven，南京大学化学系本科生，关注神经接口材料、高分子膜分离与科研智能体。
+about: 我目前在南京大学化学系读大三，预计于 2028 年毕业。我的探索横跨材料研究与 AI 工具开发。一方面关注神经接口材料和高分子膜分离，另一方面探索智能体架构与可复用科研工作流。
+ai_intro: 我是 Raven，在南京大学学化学，也写软件。这里记录科研智能体和可复用工作流的开发。
 email: wmywbyt42@gmail.com
 github: https://github.com/Raven1119
 interests:
-  - AI Agent 与科研智能体
-  - 可复用科研工作流
-  - 神经接口材料
-  - 高分子膜分离模拟
+  - { zh: AI Agent 与科研智能体, en: AI and research agents }
+  - { zh: 可复用科研工作流, en: Reusable research workflows }
+  - { zh: 神经接口材料, en: Neural interface materials }
+  - { zh: 高分子膜分离模拟, en: Polymer membrane separation simulations }
+en:
+  location: Nanjing
+  education: Department of Chemistry, Nanjing University
+  stage: Third-year undergraduate
+  bio: I’m Raven, a chemistry undergraduate at Nanjing University. I study neural interface materials and polymer membrane separation, and build research agents and reusable scientific workflows.
+  about: I’m a third-year chemistry undergraduate at Nanjing University, expecting to graduate in 2028. My interests span neural interface materials, polymer membrane separation, agent architecture and reusable research workflows.
+  ai_intro: I’m Raven. I study chemistry at Nanjing University and build research tools. These notes follow the development of Lumina, CyberScientist and Noespire.

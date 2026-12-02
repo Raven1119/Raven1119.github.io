@@ -5,11 +5,10 @@ categories:
   - 使用示例
 tags:
   - Markdown
-summary: 一篇可删除的排版示例。用来预览正文、代码与目录，不代表真实研究成果。
-starter: true
+summary: 本站的写作与排版示例，记录怎样整理问题、观察和代码，以及怎样预览一篇 Markdown 手记。
 ---
 
-这是一篇**可删除的起步示例**，不是 Raven 的研究文章。你可以把它改成第一篇手记，也可以直接删除 source/_posts/start-here.md。
+这是一篇**写作示例**。它从一个具体的问题出发，展示手记的结构、代码与目录。
 
 <!-- more -->
 
@@ -60,4 +59,4 @@ npm run dev
 | 个人介绍 | source/_data/profile.yml |
 | 项目链接 | source/_data/projects.yml |
 
-发布前，请移除这篇示例、检查个人信息，并将站点配置中的 example.com 替换为自己的正式域名。完整步骤见源码包内的中文编辑指南。
+发布前运行 `npm run build` 和 `npm run check`，检查文章目录、图片和内部链接。[仓库编辑指南](https://github.com/Raven1119/Raven1119.github.io#readme)列出了草稿、预览和发布步骤。

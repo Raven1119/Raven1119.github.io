@@ -1,0 +1,5 @@
+<a class="archive-row" href="<%= url_for(row.url) %>" <% if (row.urlEn) { %>data-en-url="<%= url_for(row.urlEn) %>"<% } %>>
+  <span class="num"><%= row.number %></span>
+  <span class="row-title"><span class="title-bracket title-bracket-open" aria-hidden="true">[</span><%- tr(row.title, row.en) %><span class="title-bracket title-bracket-close" aria-hidden="true">]</span></span>
+  <span class="tag"><%= row.kind %></span><span class="year"><%= row.meta %></span>
+</a>

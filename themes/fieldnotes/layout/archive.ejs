@@ -1,0 +1,17 @@
+<% const period = [page.year, page.month && String(page.month).padStart(2,'0')].filter(Boolean).join(' / ');
+const topic = page.category || page.tag || period;
+const posts = page.posts || site.posts;
+const perPage = (page.category ? config.category_generator : page.tag ? config.tag_generator : config.archive_generator).per_page;
+%><section class="simple-view shell">
+  <p class="kicker">Research notes / <%= page.category ? 'Category' : page.tag ? 'Tag' : 'Archive' %></p>
+  <% if (topic) { %><h1 class="subject-title"><%= topic %></h1><% } else { %><h1>Field notes.<br><span>Research in progress.</span></h1><% } %>
+  <nav class="filter-links" aria-label="手记索引 / Browse notes">
+    <a href="<%= url_for('/archives/') %>"><%- tr('全部手记','All notes') %></a>
+    <a href="<%= url_for('/categories/') %>"><%- tr('分类与标签','Categories and tags') %></a>
+    <% const months = periods(); for (const year of new Set(months.map(month => month.slice(0,4)))) { %><a href="<%= url_for('/archives/' + year + '/') %>"><%= year %></a><% } %>
+    <% months.filter(month => !page.year || month.startsWith(String(page.year))).forEach(period => { %><a href="<%= url_for('/archives/' + period + '/') %>"><%= period %></a><% }); %>
+  </nav>
+  <div class="section-head"><h2><%- tr('文章索引','Note index') %></h2><span><%= posts.length %> / <%= page.current || 1 %></span></div>
+  <%- partial('_partial/posts',{posts,offset: ((page.current || 1)-1)*perPage}) %>
+  <% if (page.total > 1) { %><nav class="pagination" aria-label="分页 / Pagination"><%- paginator({prev_text:'←',next_text:'→'}) %></nav><% } %>
+</section>

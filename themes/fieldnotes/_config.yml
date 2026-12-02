@@ -1,0 +1,6 @@
+navigation:
+  - { label: 首页, en: Home, url: / }
+  - { label: 研究手记, en: Notes, url: /archives/ }
+  - { label: 项目, en: Projects, url: /projects/ }
+  - { label: 关于, en: About, url: /about/ }
+  - { label: 分类与标签, en: Topics, url: /categories/ }

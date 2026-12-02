@@ -1,10 +1,24 @@
-# 已核验公开仓库；description 留空，避免推断项目定位。可直接添加自己的简介。
 - name: Lumina
+  slug: lumina
+  field: MEMORY
   url: https://github.com/Raven1119/Lumina
-  description: ''
+  description: 面向持续对话的本地优先运行时，在压缩上下文前持久保存对话记录。
+  description_en: A local-first conversational runtime that preserves the conversation record before compressing its context.
+  detail: 对话可以跨重启接续。检索阶段从已有记录中筛选相关片段，再把有界的记忆上下文交给模型。离线整理与每轮对话中的记忆读取分开执行。
+  detail_en: Conversations can resume after a restart. A bounded retrieval step selects relevant material for the model. Offline memory formation runs separately from recall during a conversation.
 - name: CyberScientist
+  slug: cyberscientist
+  field: WORKFLOWS
   url: https://github.com/Raven1119/CyberScientist
-  description: ''
+  description: 单用户科学竞赛工作台，将研究决策、远程计算和证据审查接入同一轮工作流程。
+  description_en: A scientific competition workbench for one researcher, connecting research decisions, remote computation and evidence review.
+  detail: 本地工作台记录题目、预算、证据和提交状态。执行器在 Bohrium 上运行计算任务，审查环节依据返回的记录决定继续、换路或提交。
+  detail_en: The local workbench tracks problems, budgets, evidence and submissions. Executors run computations on Bohrium. Returned evidence informs the decision to continue, change direction or submit.
 - name: Noespire
+  slug: noespire
+  field: REASONING
   url: https://github.com/Raven1119/Noespire
-  description: ''
+  description: 基于 CRPN 与 DANUS 的推理研究工具，用与或图记录待验证的命题及其支持关系。
+  description_en: A reasoning research tool built on CRPN and DANUS, tracking claims and their supporting relationships in an AND/OR graph.
+  detail: 研究流程从命题或研究问题开始，使用独立验证步骤审查候选结果，再将通过审查的证据接入图中。支持证书记载前提与结论之间的蕴含关系，结论本身另行验证。
+  detail_en: Work starts with a claim or study question. A separate verification step examines candidate results before accepted evidence enters the graph. A support certificate records an implication, with the conclusion requiring its own verification.

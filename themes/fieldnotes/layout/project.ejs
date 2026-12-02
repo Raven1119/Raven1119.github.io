@@ -1,0 +1,7 @@
+<% const item = page.project; %><article class="article-shell shell">
+  <a class="back-button" href="<%= url_for('/projects/') %>">← <%- tr('返回项目索引','Project index') %></a>
+  <header class="article-header"><p class="kicker">Project / <%= item.field %></p><h1><%= item.name %></h1><p class="article-subtitle"><%- tr(item.description,item.description_en) %></p></header>
+  <div class="article-layout"><div class="prose"><h2><%- tr('项目概览','Overview') %></h2><p><%- tr(item.detail,item.detail_en) %></p>
+  <div class="about-links"><a href="<%= item.url %>">GitHub ↗</a><a href="<%= item.url %>#readme">README ↗</a></div></div>
+  <aside class="sidenote"><b>PROJECT INDEX</b><a href="<%= url_for('/projects/') %>"><%- tr('所有项目 ↗','All projects ↗') %></a></aside></div>
+</article>

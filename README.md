@@ -1,92 +1,60 @@
 # Raven / 研究手记
 
-完整可编辑的 Hexo 个人博客。沿用已确认的 Constructivist Interface Language V2：印刷蓝、纸色、黑色、大字、斜向构成与圆形入口。正文采用稳定的水平阅读布局。
+Raven 的材料研究、科研智能体与项目开发记录。正式站点为 [raven1119.github.io](https://raven1119.github.io/)。
 
-## 第一次打开
+网站沿用 Hexo 7、Markdown 与 EJS。构建生成可独立访问的 HTML、RSS 和 Sitemap。SCIENCE 与 AI 两种界面使用同一套模板。字体、数学排版资源、信号图与搜索索引都随站点发布。
 
-安装 Node.js 20 或更高版本。解压后，在本文件所在文件夹打开终端：
+## 本地预览
 
-```bash
+CI 使用 Node.js 24。锁文件支持 Node.js 20.19 及以上版本。
+
+```sh
 npm ci
 npm run dev
 ```
 
-按终端提示打开本地网址，通常为 http://localhost:4000 。保存修改后刷新浏览器。停止预览按 Ctrl+C。
+## 编辑内容
 
-## 最常用的编辑位置
-
-| 想修改什么 | 文件 |
+| 内容 | 文件 |
 | --- | --- |
-| 首页介绍、关于页、学校、地点、邮箱 | `source/_data/profile.yml` |
-| 三个项目的名称、链接、简介 | `source/_data/projects.yml` |
-| 博客标题、正式域名、时区 | `_config.yml` |
-| 导航、默认配色与动效开关 | `themes/construct/_config.yml` |
-| 文章 | `source/_posts/*.md` |
-| 页面布局 | `themes/construct/layout/*.ejs` |
-| 主样式 | `themes/construct/source/css/blog.css` |
+| 首页自我介绍、关于页、教育经历和联系方式 | `source/_data/profile.yml` |
+| 项目简介、详情、顺序与仓库链接 | `source/_data/projects.yml` |
+| 手记 | `source/_posts/*.md` |
+| 站点名称、域名、时区和归档分页 | `_config.yml` |
+| 菜单 | `themes/fieldnotes/_config.yml` |
+| 页面、阅读样式与 Canvas 交互 | `themes/fieldnotes/layout/`、`themes/fieldnotes/source/` |
 
-YAML 使用空格缩进，不要用 Tab。冒号后保留一个空格。项目简介当前留空，避免替你编造项目定位。
+每个项目使用一个稳定且唯一的 `slug` 生成 `/projects/<slug>/`。文章沿用 `/notes/<slug>/`。更改标题时可以保留文件名，已分享的文章地址会继续可用。
 
-## 写一篇文章
+### 写手记
 
-```bash
+```sh
 npm run new -- "第一篇研究手记"
 ```
 
-在 `source/_posts/` 打开新建的 Markdown 文件。顶部 `title` 是标题，`date` 是发布时间，`categories` 是分类，`tags` 是标签，`summary` 是列表摘要。正文从第二条 `---` 后开始。
+编辑生成文件的 `title`、`date`、`categories`、`tags` 和 `summary`。正文支持分级标题、带语言名的代码围栏、表格、行内公式 `$...$` 和独立成行的 `$$` 公式块。目录和代码高亮在构建时生成。可以将图片放入与 Markdown 文件同名的目录，在正文写 `![说明](图片名.png)`。把 `featured: true` 加在一篇文章的头部即可设置首页推荐，默认显示最新手记。
 
-```yaml
-title: 第一篇研究手记
-date: 2026-09-30 20:00:00
-categories:
-  - 研究手记
-tags:
-  - 智能体
-summary: 用一两句话概括这篇记录。
-```
+用 `npx hexo new draft "标题"` 创建草稿。`npm run dev -- --draft` 可以预览草稿，用 `npx hexo publish "标题"` 将它转为正式文章。
 
-使用 `## 标题` 创建章节，会自动进入文章侧边目录。普通文字、链接、代码块、列表、表格都支持。避免直接粘贴不可信的 HTML 或脚本。
+### 英文版本
 
-预置的 `start-here.md` 是显著标注的可删除排版示例，不是真实研究成果。删掉它后，先执行 `npm run clean` 再构建。
+翻译为可选的 Markdown 页面，放在 `source/en/notes/<slug>/index.md`，头部使用 `layout: translation`、`translation_of: <原文 slug>`、`title` 和 `summary`。发布后，文章页的 ZH / EN 按钮连接两个独立地址。只有原文的手记保留原文内容。下架原文也会从发布产物中移除对应的译文。
 
-## 草稿与图片
+## 本地验收
 
-创建草稿：`npx hexo new draft "待写的文章"`。草稿在 `source/_drafts/`，默认不发布。预览草稿：`npm run dev -- --draft`；发布草稿：`npx hexo publish "待写的文章"`。
-
-图片可放入 `source/images/`，正文写 `![说明](/images/图片名.png)`。若以后部署到子路径，请使用 Hexo 的资源标签或相对文章资源地址，避免图片根路径错误。
-
-## 构建与检查
-
-```bash
+```sh
 npm run clean
 npm run build
 npm run check
+npx playwright-core install chromium --only-shell
+npm run test:content
+npm run test:browser
 ```
 
-`public/` 是生成后的静态网站。源码包已带一份生成结果，但日常请编辑 `source/` 和主题文件，不要直接改 `public/`。
+`check` 检查全部 HTML、锚点、站内资源、搜索条目、XML 和脚本语法。`test:content` 在临时目录中通过真实的新建文章与构建流程验证资源路径、分页、长内容及空归档。`test:browser` 启动静态服务器，在四种视口测试实际页面与交互。Linux 首次安装浏览器可加 `--with-deps`。使用已安装的 Chrome 时可设置 `RAVEN_BROWSER_CHANNEL=chrome`，设置 `RAVEN_SCREENSHOTS` 可以保存验收截图。
 
-## GitHub Pages 发布
+## 发布
 
-正式网址：https://raven1119.github.io/
+`main` 上的推送触发 `.github/workflows/pages.yml`。构建任务安装锁定依赖、生成 `public/` 并执行静态检查和浏览器测试，部署任务将同一份通过检查的产物发布到 GitHub Pages。仓库的 Pages 发布来源为 **GitHub Actions**。构建产物由工作流上传，日常编辑只需提交源码。运行记录见 [Pages 工作流](https://github.com/Raven1119/Raven1119.github.io/actions/workflows/pages.yml)。
 
-源码位于本仓库的 `main` 分支。提交到 `main` 后，GitHub Actions 会安装依赖、生成 Hexo 页面、检查内部链接并发布 `public/`。无需手动提交生成文件。
-
-第一次启用：仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。如首次部署已失败，在 **Actions → Publish Hexo to GitHub Pages** 打开最新运行并点击 **Re-run all jobs**。
-
-以后可直接在 GitHub 编辑 `source/_posts/` 中的 Markdown 文章，或修改 `source/_data/profile.yml`、`source/_data/projects.yml`，提交后等待 Actions 变绿即可。暂不发布的文章请保存在本地草稿，公开仓库中的文件即使未生成网页，也仍可公开访问。
-
-没有后台数据库。主题与动效偏好保存在当前浏览器；文章和资料以源码文件为准。
-
-## 配色与动效
-
-页脚可切换印刷蓝、雨蚀灰、夜间。默认值在主题配置中修改。配色来自冻结原型：`#eeece3 / #191c1b / #2045bf`。不使用较早讨论中的近似色值。
-
-动效仅复用原包 V9 的 RB-35 内容进场与 RB-48 短标题拆分，保留原时序与缓动。系统“减少动态效果”优先，页脚可关闭动效；正文不会逐字动画。
-
-## 验证范围
-
-见 `docs/VALIDATION.md`。浏览器环境阻挡了本次视觉验收，因此未附实际网站截图，不能视作已完成跨设备视觉测试。
-
-## 许可
-
-这是完整博客应用，而非独立动效组件库。原有版权与附加许可保存在 `licenses/THIRD_PARTY_NOTICES.txt` 和 `licenses/PACKAGE_SCOPE.md`，应随本应用保留。未分发第三方字体或馆藏图片。
+[验收记录](docs/VALIDATION.md) · [第三方许可说明](licenses/PACKAGE_SCOPE.md)

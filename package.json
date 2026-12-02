@@ -1,27 +1,40 @@
 {
-  "name": "raven-constructivist-blog",
-  "version": "1.0.0",
+  "name": "raven-field-notes",
+  "version": "2.0.0",
   "private": true,
-  "description": "Raven's editable Hexo blog · Constructivist Interface Language V2",
+  "description": "Raven’s research notes and projects, built with Hexo.",
   "scripts": {
     "build": "hexo generate",
     "clean": "hexo clean",
     "dev": "hexo server",
     "new": "hexo new",
-    "check": "node tools/check-links.mjs"
+    "check": "node tools/check-links.mjs",
+    "test:browser": "node tools/check-browser.mjs",
+    "test:content": "node tools/check-authoring.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/noto-sans-sc": "5.3.1",
     "hexo": "7.3.0",
     "hexo-generator-archive": "2.0.0",
     "hexo-generator-category": "2.0.0",
+    "hexo-generator-feed": "4.0.0",
     "hexo-generator-index": "4.0.0",
     "hexo-generator-tag": "2.0.0",
     "hexo-renderer-ejs": "2.0.0",
     "hexo-renderer-marked": "7.0.1",
-    "hexo-server": "3.0.0"
+    "hexo-util": "3.3.0",
+    "katex": "0.18.10",
+    "marked-katex-extension": "5.1.13"
+  },
+  "devDependencies": {
+    "hexo-server": "3.0.0",
+    "jsdom": "25.0.1",
+    "playwright-core": "1.65.2"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "hexo": {
     "version": "7.3.0"

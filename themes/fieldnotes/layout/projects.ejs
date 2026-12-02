@@ -1,0 +1,12 @@
+<section class="simple-view shell">
+  <p class="kicker">Independent research / Project index</p>
+  <h1>Selected<br><span>projects.</span></h1>
+  <% (site.data.projects || []).forEach((item,i) => { %>
+  <article class="project-entry">
+    <div class="section-head"><p class="kicker"><%= String(i+1).padStart(2,'0') %> // <%= item.field %></p></div>
+    <h2><a href="<%= url_for('/projects/' + item.slug + '/') %>"><%= item.name %></a></h2>
+    <p><%- tr(item.description,item.description_en) %></p>
+    <a class="read-action" href="<%= url_for('/projects/' + item.slug + '/') %>"><%- tr('项目详情 ↗','Project details ↗') %></a>
+  </article>
+  <% }); %>
+</section>

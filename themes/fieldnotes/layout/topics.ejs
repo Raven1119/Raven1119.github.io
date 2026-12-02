@@ -1,0 +1,11 @@
+<section class="simple-view shell">
+  <p class="kicker">Research notes / Taxonomy</p>
+  <h1>Browse by<br><span>subject.</span></h1>
+  <% for (const [label,en,items] of (page.kind === 'tags' ? [['标签','Tags',site.tags]] : [['分类','Categories',site.categories],['标签','Tags',site.tags]])) { %>
+    <section class="topic-group"><div class="section-head"><h2><%- tr(label,en) %></h2><span><%= items.length %> / <%= en.toUpperCase() %></span></div>
+    <% items.sort('name').forEach((item,i) => { %><%- partial('_partial/row',{row:{number:String(i+1).padStart(2,'0'),title:item.name,url:item.path,kind:'NOTES',meta:item.length}}) %><% }); %>
+    </section>
+  <% } %>
+  <a class="read-action" href="<%= url_for('/archives/') %>"><%- tr('浏览归档 ↗','Browse archive ↗') %></a>
+  <% if (page.kind !== 'tags') { %><a class="read-action" href="<%= url_for('/tags/') %>"><%- tr('标签索引 ↗','Tag index ↗') %></a><% } %>
+</section>

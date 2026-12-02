@@ -1,4 +1,4 @@
 ---
-title: 分类
-layout: categories
+title: 分类与标签
+layout: topics
 ---

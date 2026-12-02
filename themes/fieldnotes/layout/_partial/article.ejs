@@ -1,0 +1,19 @@
+<% const contents = toc(entry.content,{list_number:false});
+const isEn = Boolean(entry.translation_of);
+const articleLinks = [...post.categories.toArray(), ...post.tags.toArray()];
+%><article class="article-shell shell">
+  <a class="back-button" href="<%= url_for('/archives/') %>">← <%- tr('返回索引','Back to index') %></a>
+  <header class="article-header"><div class="kicker">NOTE // <%= post.feature_label || 'FIELD NOTES' %> / <time datetime="<%= date_xml(post.date) %>"><%= date(post.date,'YYYY.MM.DD') %></time></div>
+    <h1><%= entry.title %></h1>
+    <% if (entry.summary) { %><p class="article-subtitle"><%= entry.summary %></p><% } %>
+  </header>
+  <div class="article-layout">
+    <div class="article-column">
+      <div class="prose" lang="<%= isEn ? 'en' : 'zh-CN' %>"><%- entry.content %></div>
+      <% if (post.instrument === 'phase') { %><%- partial('_partial/phase-probe') %><% } %>
+      <nav class="filter-links" aria-label="文章主题 / Article topics"><% articleLinks.forEach(item => { %><a href="<%= url_for(item.path) %>"># <%= item.name %></a><% }); %></nav>
+      <nav class="post-neighbors" aria-label="更多手记 / Related navigation"><% for (const sibling of [post.prev,post.next].filter(Boolean)) { const en = note_english(sibling); %><a href="<%= url_for(sibling.path) %>" <% if (en) { %>data-en-url="<%= url_for(en.path) %>"<% } %>><%- tr(sibling.title,en?.title) %> ↗</a><% } %><a href="<%= url_for('/archives/') %>"><%- tr('全部手记','All notes') %> ↗</a></nav>
+    </div>
+    <% if (contents) { %><details class="toc-panel" open><summary><%- tr('目录','Contents') %> / INDEX</summary><nav aria-label="文章目录 / Contents"><%- contents %></nav></details><% } %>
+  </div>
+</article>
