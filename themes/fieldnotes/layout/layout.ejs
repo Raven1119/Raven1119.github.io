@@ -53,7 +53,10 @@ const social = full_url_for('/images/raven-field-notes.png');
   <link rel="stylesheet" href="<%= url_for('/css/reading.css') %>">
   <script defer src="<%= url_for('/js/site.js') %>"></script>
   <% if (isHome) { %><script defer src="<%= url_for('/js/instruments.js') %>"></script><% } %>
-  <% if ((original || page).instrument === 'phase') { %><script defer src="<%= url_for('/js/phase-probe.js') %>"></script><% } %>
+  <% if (article && (page.content || '').includes('<!-- note-figure:')) { %>
+    <link rel="stylesheet" href="<%= url_for('/css/note-figures.css') %>">
+    <script defer src="<%= url_for('/js/note-figures.js') %>"></script>
+  <% } %>
 </head>
 <body data-index="<%= url_for('/search.json') %>">
 <a class="skip-link" href="#main"><%- tr('跳到正文','Skip to content') %></a>

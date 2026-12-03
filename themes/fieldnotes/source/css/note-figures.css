@@ -1,0 +1,119 @@
+.prose .note-figure {
+  margin: 32px 0 44px;
+  border-block: 1px solid var(--strong-line);
+  padding: 18px 0 16px;
+  color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+}
+.note-figure figcaption {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 15px;
+}
+.note-figure figcaption strong {
+  font: 600 clamp(18px, 2.4vw, 24px)/1.45 var(--sans);
+  letter-spacing: -0.025em;
+}
+.note-figure figcaption span,
+.note-figure .nf-foot,
+.note-figure .nf-legend {
+  color: var(--fg);
+  font: 13px/1.7 var(--sans);
+}
+.note-figure .nf-foot { margin: 14px 0 0; }
+.note-figure .nf-legend {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin: 4px 0 12px;
+}
+.note-figure .nf-controls,
+.note-figure .nf-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.note-figure button {
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--strong-line);
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.4 var(--sans);
+  cursor: pointer;
+}
+.note-figure button:hover:enabled,
+.note-figure button:focus-visible { border-color: var(--fg); }
+.note-figure button:active:enabled { background: var(--ghost); }
+.note-figure button[aria-pressed="true"] {
+  border-color: var(--fg);
+  box-shadow: inset 0 -3px var(--accent);
+  font-weight: 700;
+}
+.note-figure button:disabled { color: var(--muted); cursor: default; }
+.note-figure .nf-step-nav { align-items: center; }
+.note-figure .nf-step-nav [data-status] {
+  flex: 1 1 9em;
+  font: 13px/1.6 var(--mono), var(--sans);
+}
+.note-figure .nf-static-label {
+  display: block;
+  margin: 12px 0;
+}
+.note-figure.is-enhanced .nf-static-label { display: none; }
+.note-figure .nf-record,
+.note-figure .nf-steps > li {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.note-figure .nf-steps { margin: 0; padding-left: 1.4em; }
+.note-figure.is-enhanced .nf-steps { padding: 0; list-style: none; }
+.note-figure .nf-values {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 7px 16px;
+  margin: 8px 0 0;
+  font: 15px/1.75 var(--sans);
+}
+.note-figure .nf-values dt { font-weight: 600; }
+.note-figure .nf-values dd { margin: 0; }
+.note-figure .nf-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 500px;
+  margin: 10px auto 16px;
+  color: var(--fg);
+}
+.note-figure .nf-diagram text { fill: var(--fg); font: 14px var(--sans); }
+.note-figure .nf-diagram .nf-annotation { font: 13px var(--sans); }
+.note-figure .nf-node text { text-anchor: middle; }
+.note-figure .nf-node rect,
+.note-figure .nf-electrode,
+.note-figure .nf-cell,
+.note-figure .nf-soma { fill: var(--code); stroke: var(--fg); }
+.note-figure .nf-wire,
+.note-figure .nf-frame,
+.note-figure .nf-neurite { fill: none; stroke: var(--muted); }
+.note-figure .nf-frame { stroke: var(--strong-line); }
+.note-figure .nf-tip { fill: var(--muted); }
+.note-figure .nf-node.is-active rect,
+.note-figure .nf-pair.is-active :is(.nf-cell, .nf-electrode) { stroke: var(--accent); stroke-width: 2.4; }
+.note-figure .nf-node.is-active text,
+.note-figure .nf-pair.is-active text { font-weight: 700; }
+.note-figure .nf-effect path { fill: none; stroke: var(--accent); stroke-dasharray: 5 3; stroke-width: 1.8; }
+.note-figure .nf-effect text { font: 13px var(--sans); }
+.note-figure .nf-material { fill: var(--ghost); stroke: var(--strong-line); }
+.note-figure .nf-hit { fill: transparent; }
+.note-figure.is-enhanced .nf-pair { cursor: pointer; }
+.note-figure .nf-read,
+.note-figure .nf-write { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+.note-figure .nf-write { stroke-dasharray: 5 3; }
+.note-figure .nf-pair.is-active :is(.nf-read, .nf-write) { stroke: var(--accent); stroke-width: 2; }
+@media (max-width: 480px) {
+  .note-figure .nf-values { gap: 5px 10px; }
+  .note-figure button { padding-inline: 10px; }
+}

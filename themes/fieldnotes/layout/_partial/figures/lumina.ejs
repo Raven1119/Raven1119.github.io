@@ -1,0 +1,48 @@
+<%
+const stories = [
+  { id: 'chat', name: '普通对话', steps: [
+    ['dialogue mind', '原话抵达', '“上次那张图，我们定了什么单位？”', '对话插件保存来信并发出事件。内核将消息投到 Mind 的收件箱。'],
+    ['memory context', '找回共同经历', '本轮来信、近期原话和可召回的旧片段。', '组装器把相关材料交给 Mind。本例假设能找到当时商量用分钟的原话。'],
+    ['mind', '判断依据够不够', '当时的说话人、单位和现在的问题。', 'Mind 据此回答“我们定的是分钟”。如果只有模糊线索，还可以主动回忆或追问。'],
+    ['dialogue', '留下本轮原话', 'Mind 决定说出口的回复。', '对话插件把回复记入对话。这一句会成为未来可引用、可整理的材料。']
+  ]},
+  { id: 'task', name: '执行任务', steps: [
+    ['dialogue mind', '收到改图委托', '“接上次那张图，把横轴换成分钟，给我一份新图。”', '对话事件唤醒 Mind。来信带着交付要求进入收件箱。'],
+    ['memory context', '补上任务背景', '来信、有关单位的旧对话和当前任务状态。', '组装器提供已知背景。本例假设图与数据已有可用位置。'],
+    ['mind execution', '委托具体工作', '目标是改图，验收条件是数据换算、轴标签和新文件均可检查。', 'Mind 通过 delegate 向 Execution 提交任务，得到可追踪的任务。对话此时可以先确认收到。'],
+    ['execution', '产生可检查的结果', '独立任务里的目标、文件和验收条件。', '执行智能体使用工具改图，留下文件、任务状态和报告。'],
+    ['execution mind', '回到 Mind 核对', '完成事件触发汇报，Mind 收到任务线索。', 'Mind 查看任务状态和产物，核对换算与标签。依据不足时可继续追问或补做。'],
+    ['mind dialogue', '把结果带回对话', '本例中已经核对的新图和变更说明。', 'Mind 告诉我图在哪里、横轴怎样换算。回复被保存，任务证据仍可追查。']
+  ]}
+];
+%><figure class="note-figure" data-note-figure="lumina" aria-labelledby="lumina-figure-title">
+  <figcaption id="lumina-figure-title"><strong>一条消息怎样穿过 Lumina</strong><span>示意演示 · 示例对白与文件均为虚构，路径依据插件接线。</span></figcaption>
+  <div class="nf-controls" role="group" aria-label="消息情境" data-controls hidden>
+    <% for (const story of stories) { %><button type="button" data-scenario="<%= story.id %>"><%= story.name %></button><% } %>
+  </div>
+  <svg class="nf-diagram" viewBox="0 0 360 196" role="img" aria-labelledby="lumina-svg-title">
+    <title id="lumina-svg-title">内核传递消息。对话留下可整理的原话，记忆经组装回到 Mind。需要工作时 Mind 委托 Execution，完成后核对汇报。</title>
+    <defs><marker id="lum-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="nf-tip" d="M0 0L8 4L0 8z"/></marker></defs>
+    <rect class="nf-frame" x="3" y="6" width="354" height="185"/>
+    <text class="nf-annotation" x="14" y="26">内核 / 收件箱 · 事件 · 追踪</text>
+    <g class="nf-wire" marker-end="url(#lum-tip)">
+      <path d="M85 62H139"/><path d="M139 76H85"/><path d="M219 62H253"/><path d="M253 76H219"/>
+      <path d="M206 132H153"/><path d="M117 116V100H177V87"/>
+      <path stroke-dasharray="4 3" d="M29 86V175H273V153"/>
+    </g>
+    <text class="nf-annotation" x="97" y="170">原话留存、后续整理</text>
+    <% for (const [id, name, x, y, w] of [['dialogue','对话',14,51,70],['mind','Mind',141,51,77],['execution','Execution',255,51,92],['context','上下文组装',47,117,104],['memory','近期 / 长期记忆',208,117,128]]) { %>
+    <g class="nf-node" data-node="<%= id %>"><rect x="<%= x %>" y="<%= y %>" width="<%= w %>" height="34"/><text x="<%= x+w/2 %>" y="<%= y+22 %>"><%= name %></text></g>
+    <% } %>
+  </svg>
+  <div class="nf-step-nav" data-controls hidden>
+    <span data-status role="status" aria-live="polite" aria-atomic="true"></span>
+    <button type="button" data-reset>重置</button><button type="button" data-next>下一步 →</button>
+  </div>
+  <% for (const story of stories) { %><section class="nf-story" data-story="<%= story.id %>" aria-label="<%= story.name %>">
+    <b class="nf-static-label"><%= story.name %></b>
+    <ol class="nf-steps"><% for (const [nodes, name, input, output] of story.steps) { %>
+      <li data-step data-nodes="<%= nodes %>"><strong><%= name %></strong><dl class="nf-values"><dt>输入</dt><dd><%= input %></dd><dt>输出</dt><dd><%= output %></dd></dl></li>
+    <% } %></ol>
+  </section><% } %>
+</figure>

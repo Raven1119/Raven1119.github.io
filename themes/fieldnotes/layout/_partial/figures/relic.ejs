@@ -1,0 +1,55 @@
+<%
+const issues = [
+  { id: 'identity', name: '连接归属', read: '不同位置可能拾取同一细胞的活动，通道号本身不能确认来源。', write: '靠近该通道的其他细胞或突起也可能响应，需要辨认实际对象。' },
+  { id: 'quality', name: '读写选择性', read: '多个来源重叠时，目标波形更难分辨。', write: '刺激影响附近突起时，希望写入的对象与实际被激活的细胞可能不同。' },
+  { id: 'drift', name: '长期漂移', read: '接触条件改变后，幅度或波形会变化，跨时段的归属要重新验证。', write: '相同设置在不同时间可能得到不同响应，需要跟踪阈值和响应对象。' }
+];
+const rows = [1, 2, 3];
+%><figure class="note-figure" data-note-figure="relic" aria-labelledby="relic-figure-title">
+  <figcaption id="relic-figure-title"><strong>一根电极，对应哪一个细胞？</strong><span>电极在左，细胞在右。连线表示信号关系的示意，图形未按比例绘制。</span></figcaption>
+  <div class="nf-controls" role="group" aria-label="观察界面" data-controls hidden>
+    <button type="button" data-view="issues">现有界面问题</button><button type="button" data-view="target">Relic 目标示意</button>
+  </div>
+  <section data-view-panel="issues" aria-label="现有界面问题">
+    <b class="nf-static-label">现有界面问题</b>
+    <svg class="nf-diagram" viewBox="0 0 360 145" role="img" aria-labelledby="relic-issue-title">
+      <title id="relic-issue-title">同一细胞可能被多个电极拾取，刺激可能扩散，或原有接触随时间漂移。</title>
+      <text x="13" y="19" class="nf-annotation">微电极阵列</text><text x="279" y="19" class="nf-annotation">神经细胞</text>
+      <% for (const n of rows) { const y=12+n*35; %>
+      <g class="nf-node"><rect x="16" y="<%= y-12 %>" width="52" height="24"/><text x="42" y="<%= y+5 %>">E<%= n %></text></g>
+      <path class="nf-wire" d="M68 <%= y %>H98 M260 <%= y %>h16"/>
+      <circle class="nf-soma" cx="288" cy="<%= y %>" r="11"/><text class="nf-pair-label" x="310" y="<%= y+5 %>">N<%= n %></text>
+      <% } %>
+      <g class="nf-effect" data-effect="identity"><path d="M98 47Q172 47 260 82M98 82Q168 82 260 82"/><text x="143" y="119">同源拾取？</text></g>
+      <g class="nf-effect" data-effect="quality" hidden><path d="M98 82Q168 80 260 47M98 82H260M98 82Q172 80 260 117"/><text x="144" y="52">响应扩散？</text></g>
+      <g class="nf-effect" data-effect="drift" hidden><path d="M98 82H260M98 82Q182 90 260 117"/><text x="130" y="60">跨时段仍对应？</text></g>
+    </svg>
+    <div class="nf-controls" role="group" aria-label="选择界面问题" data-controls hidden><% for (const issue of issues) { %><button type="button" data-issue="<%= issue.id %>"><%= issue.name %></button><% } %></div>
+    <% for (const issue of issues) { %><div class="nf-record" data-impact="<%= issue.id %>"><strong><%= issue.name %></strong><dl class="nf-values"><dt>对读取</dt><dd><%= issue.read %></dd><dt>对写入</dt><dd><%= issue.write %></dd></dl></div><% } %>
+  </section>
+  <section data-view-panel="target" aria-label="Relic 一一对应研究目标">
+    <b class="nf-static-label">Relic 目标示意</b>
+    <svg class="nf-diagram" viewBox="0 0 360 171" role="img" aria-labelledby="relic-target-title">
+      <title id="relic-target-title">研究目标。三组微电极和神经细胞各自通过界面材料直接连接。实线读取指向电极，虚线写入指向细胞。</title>
+      <defs><marker id="relic-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>
+      <text x="10" y="18" class="nf-annotation">微电极</text><text x="115" y="18" class="nf-annotation">原位形成的界面材料</text><text x="285" y="18" class="nf-annotation">神经细胞</text>
+      <% for (const n of rows) { const y=n*45; %>
+      <g class="nf-pair" data-diagram-pair="<%= n %>">
+        <rect class="nf-hit" x="2" y="<%= y-18 %>" width="352" height="38"/>
+        <path class="nf-material" d="M70 <%= y-11 %>H263L277 <%= y %>L263 <%= y+11 %>H70Z"/>
+        <path class="nf-electrode" d="M14 <%= y-12 %>H55L73 <%= y-5 %>V<%= y+5 %>L55 <%= y+12 %>H14Z"/>
+        <text class="nf-pair-label" x="23" y="<%= y+5 %>">E<%= n %></text>
+        <path class="nf-neurite" d="M296 <%= y %>l16 -8 10 1m-12 0 3 -8m-16 16 17 8 6 7"/>
+        <path class="nf-cell" d="M267 <%= y %>q8 -3 12 -11q7 7 17 6l-3 6 7 8q-12 -4 -18 4q-5 -10 -15 -13z"/>
+        <text class="nf-pair-label" x="327" y="<%= y+5 %>">N<%= n %></text>
+        <path class="nf-read" data-direction="read" d="M264 <%= y-5 %>H76" marker-end="url(#relic-arrow)"/>
+        <path class="nf-write" data-direction="write" d="M76 <%= y+6 %>H264" marker-end="url(#relic-arrow)"/>
+      </g><% } %>
+    </svg>
+    <p class="nf-legend"><span>← 实线 · 读取</span><span>⇢ 虚线 · 写入</span></p>
+    <div class="nf-controls" role="group" aria-label="选择电极与细胞" data-controls hidden><% for (const n of rows) { %><button type="button" data-pair="<%= n %>">E<%= n %> ↔ N<%= n %></button><% } %></div>
+    <% for (const n of rows) { %><div class="nf-record" data-connection="<%= n %>"><strong>E<%= n %> ↔ N<%= n %> · 研究目标</strong><dl class="nf-values"><dt>读取</dt><dd>N<%= n %> 的活动 → 经界面材料 → E<%= n %> 记录。</dd><dt>写入</dt><dd>E<%= n %> 刺激 → 经界面材料 → 验证 N<%= n %> 是否选择性响应。</dd></dl></div><% } %>
+    <p class="nf-foot">研究目标还包括跨时段确认同一对连接及其读写质量。箭头表示预期方向，未表示已测得的选择性或稳定性。</p>
+  </section>
+  <span class="sr-only" data-status role="status" aria-live="polite" aria-atomic="true"></span>
+</figure>

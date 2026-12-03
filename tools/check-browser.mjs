@@ -3,6 +3,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { servePages } from './test-server.mjs';
+import { checkNoteFigures, checkStaticFigures } from './check-note-figures.mjs';
 
 const directory = process.env.RAVEN_PUBLIC_DIR || 'public';
 const server = await servePages(directory);
@@ -48,7 +49,7 @@ async function fits(page) {
     const bad = [];
     if (document.documentElement.scrollWidth > width + 1) bad.push('document');
     for (const node of document.querySelectorAll(
-      '.hero-copy,.hero-canvas-wrap,.featured-copy,.article-column,.prose img,.row-title,.toc-panel,.site-header button,.article-header h1,.simple-view h1'
+      '.hero-copy,.hero-canvas-wrap,.featured-copy,.article-column,.prose img,.row-title,.toc-panel,.site-header button,.article-header h1,.simple-view h1,.note-figure,.nf-diagram,.nf-values dd,.note-figure button'
     )) {
       const rect = node.getBoundingClientRect();
       if (rect.width && (rect.left < -1 || rect.right > width + 1)) bad.push(node.className || node.tagName);
@@ -63,6 +64,11 @@ async function openMenu(page) {
 }
 function monitor(page) {
   page.on('pageerror', (error) => errors.add(page.url() + ' ' + error.message));
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    if (message.location().url === server.url + missing && message.text().includes('404')) return;
+    errors.add(page.url() + ' ' + message.text());
+  });
   page.on('requestfailed', (request) => {
     if (!request.failure()?.errorText.includes('ERR_ABORTED'))
       errors.add(request.url() + ' ' + request.failure()?.errorText);
@@ -177,24 +183,6 @@ try {
         assert.ok(new URL(page.url()).hash);
         await page.waitForFunction(() => window.scrollY > 0);
       }
-      if (await page.locator('.phase-probe').count()) {
-        assert.ok(await page.locator('math').count());
-        assert.ok(await page.locator('figure.highlight').count());
-        const img = page.locator('.prose img').first();
-        await img.scrollIntoViewIfNeeded();
-        await img.evaluate((el) => el.decode());
-        assert.ok(await img.evaluate((el) => el.naturalWidth > 0));
-        const spacing = page.locator('#probe-spacing');
-        await spacing.focus();
-        await spacing.press('Home');
-        assert.equal(await page.locator('#probe-result').innerText(), 'R = 1.0000');
-        await page.locator('#probe-step').click();
-        assert.equal(await spacing.inputValue(), '0.05');
-        await page.locator('#probe-reset').click();
-        assert.equal(await spacing.inputValue(), '0.17');
-        await page.locator('#probe-plot').scrollIntoViewIfNeeded();
-        await capture(page, device + '-calculator');
-      }
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       await page.waitForFunction(() =>
         getComputedStyle(document.querySelector('#reading-progress')).transform.startsWith('matrix(1,')
@@ -218,6 +206,7 @@ try {
       assert.equal(await page.locator('html').getAttribute('lang'), 'en');
       await page.locator('[data-lang-set=zh]').click();
     }
+    await checkNoteFigures({ page, index, device, touch: mobile, goto, capture, fits, expectMode });
     await goto(page, missing);
     await capture(page, device + '-404');
     await page.locator('main a[href="/"]').click();
@@ -251,6 +240,11 @@ try {
   assert.equal(await page.locator('.mode-shutter.active').count(), 0);
   await expectMode(page, 'ai');
   await page.locator('[data-mode-set=science]').click();
+  for (const item of index.filter((entry) => entry.meta === 'NOTE')) {
+    await goto(page, item.url);
+    assert.equal(await page.locator('.note-figure').evaluateAll((figures) =>
+      figures.flatMap((figure) => figure.getAnimations({ subtree: true })).length), 0);
+  }
   // A static first frame may arrive before either instrument's normal metrics interval.
   const early = await quiet.newPage();
   monitor(early);
@@ -276,6 +270,7 @@ try {
   await noJs.goto(server.url);
   await noJs.locator('.no-script-nav a[href="/archives/"]').click();
   assert.ok(await noJs.locator('main h1').isVisible());
+  await checkStaticFigures(noJs, index, server.url);
   await plain.close();
   assert.deepEqual([...errors], [], 'Browser/runtime failures');
   console.log('PASS reduced motion, no-JavaScript navigation, local fonts and runtime resources');

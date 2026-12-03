@@ -1,0 +1,27 @@
+<%
+const candidates = [
+  { n: '14', nodes: 'judge archive', title: '刷新冠军', valid: '通过源码门槛，路线由独立裁判核验。', cost: '训练平均 Gap 1.10821%。X-n101-k25 的两种子平均成本为 27,622。', budget: '581.28 求解 CPU 秒，81,372 个记账 token。', decision: '比当时冠军的训练 Gap 低 0.06861 个百分点，保留并更新冠军。' },
+  { n: '15', nodes: 'gate feedback', title: '生成后被拒绝', valid: '格式化后 1,204 个非空行，超过 1,200 行上限，未进入路线验证。', cost: '无路线，无有效成本或 Gap。', budget: '0 求解 CPU 秒，80,300 个记账 token。生成阶段已实际消耗预算。', decision: '拒绝候选，保留失败原因和生成用量，冠军不变。' },
+  { n: '19', nodes: 'feedback archive', title: '接受为搜索候选', valid: '通过源码门槛，路线由独立裁判核验。', cost: '训练平均 Gap 1.16789%。', budget: '2,906.50 求解 CPU 秒，83,848 个记账 token。本次另有消融评测。', decision: '比其父代改善 0.00893 个百分点，获得接受。其训练成绩仍落后于冠军 1.10821%。' }
+];
+%><figure class="note-figure" data-note-figure="acrospire" aria-labelledby="acro-figure-title">
+  <figcaption id="acro-figure-title"><strong>沿反馈回路评审一个候选</strong><span>真实记录 · perf-v1-fullset 演化阶段，19 个实例，种子 0 和 1。</span></figcaption>
+  <svg class="nf-diagram" viewBox="0 0 360 119" role="img" aria-labelledby="acro-svg-title">
+    <title id="acro-svg-title">生成改动，经源码门槛、本地运行和独立裁判，结果形成反馈，选择下一轮父代，回到生成。</title>
+    <defs><marker id="acro-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path class="nf-tip" d="M0 0L8 4L0 8z"/></marker></defs>
+    <g class="nf-wire" marker-end="url(#acro-tip)"><path d="M105 27H129"/><path d="M230 27H254"/><path d="M307 45V72"/><path d="M255 93H231"/><path d="M130 93H106"/><path d="M53 74V46"/><path stroke-dasharray="4 3" d="M180 45V72"/></g>
+    <text class="nf-annotation" x="189" y="64">拒绝</text>
+    <% for (const [id, name, x, y] of [['generate','生成改动',3,10],['gate','源码门槛',130,10],['run','本地运行',256,10],['archive','保留 / 归档',3,75],['feedback','评测反馈',130,75],['judge','独立裁判',256,75]]) { %>
+    <g class="nf-node" data-node="<%= id %>"><rect x="<%= x %>" y="<%= y %>" width="101" height="34"/><text x="<%= x+50.5 %>" y="<%= y+22 %>"><%= name %></text></g>
+    <% } %>
+  </svg>
+  <div class="nf-controls" role="group" aria-label="选择真实候选" data-controls hidden>
+    <% for (const c of candidates) { %><button type="button" data-candidate="<%= c.n %>">候选 <%= c.n %></button><% } %>
+  </div>
+  <span class="sr-only" data-status role="status"></span>
+  <% for (const c of candidates) { %><section class="nf-record" data-record="<%= c.n %>" data-nodes="<%= c.nodes %>">
+    <strong>第 <%= c.n %> 次 · <%= c.title %></strong><dl class="nf-values">
+      <dt>合法性</dt><dd><%= c.valid %></dd><dt>路线成本</dt><dd><%= c.cost %></dd><dt>预算消耗</dt><dd><%= c.budget %></dd><dt>去留原因</dt><dd><%= c.decision %></dd>
+    </dl></section><% } %>
+  <p class="nf-foot">每例每次限 10 或 30 个求解 CPU 秒。“预算消耗”累计本次调用的求解工作，token 记录生成阶段的模型用量。<a href="https://github.com/Raven1119/Acrospire/blob/bec113a309e2148a3ed8f57e6fb9383403922d25/results/perf-v1-fullset/20261127T152346Z/continuation-1/attempts.json">逐次账本（需权限）</a></p>
+</figure>

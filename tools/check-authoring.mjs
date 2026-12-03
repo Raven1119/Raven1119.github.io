@@ -58,6 +58,10 @@ try {
     '| wide | ' + long + ' |'
   ].join('\n\n');
   await writeFile(note, front + body);
+  const translation = path.join(directory, 'source/en/notes/qa-length');
+  await mkdir(translation, { recursive: true });
+  await writeFile(path.join(translation, 'index.md'),
+    '---\nlayout: translation\ntranslation_of: qa-length\ntitle: English fixture\nsummary: Translation check\n---\n## English reading\nTranslated body.');
   for (let i = 0; i < 12; i++) await writeFile(path.join(posts, 'qa-' + i + '.md'), front + 'A short note.');
   run([cli, 'generate']);
   run(['tools/check-links.mjs', path.join(directory, 'public')], process.cwd());
@@ -80,6 +84,9 @@ try {
   const img = page.locator('.prose img');
   await img.scrollIntoViewIfNeeded();
   await img.evaluate((el) => el.decode());
+  assert.ok(await img.evaluate((el) => el.naturalWidth > 0));
+  assert.ok(await page.locator('.prose figure.highlight .keyword').count());
+  assert.ok(await page.locator('.prose .katex math').count());
   assert.equal(new URL(await img.getAttribute('src'), server.url).pathname, '/notes/qa-length/plot.png');
   assert.ok(await page.locator('.prose #Reading-1').count());
   for (const selector of ['.highlight', '.katex-display']) {
@@ -96,6 +103,18 @@ try {
         document.documentElement.scrollWidth <= 320 && document.documentElement.scrollHeight > innerHeight * 5
     )
   );
+  await page.locator('[data-lang-set=en]').click();
+  await page.waitForURL(server.url + '/en/notes/qa-length/');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.equal(await page.locator('.prose').getAttribute('lang'), 'en');
+  assert.match(await page.locator('.prose').innerText(), /Translated body/);
+  await page.locator('.brand').click();
+  await page.waitForURL(server.url + '/');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  await page.goto(server.url + '/en/notes/qa-length/');
+  await page.locator('[data-lang-set=zh]').click();
+  await page.waitForURL(server.url + '/notes/qa-length/');
+  assert.equal(await page.locator('.prose').getAttribute('lang'), 'zh-CN');
   for (const name of await readdir(posts, { withFileTypes: true })) {
     if (name.isFile() && name.name.endsWith('.md')) await unlink(path.join(posts, name.name));
   }
@@ -107,7 +126,7 @@ try {
   const emptyMap = await readFile(path.join(directory, 'public/sitemap.xml'), 'utf8');
   assert.ok(!emptyMap.includes('/en/notes/'));
   console.log(
-    'PASS — Markdown creation, post-relative image, duplicate headings, long code and math, pagination and empty archive/feed.'
+    'PASS — Markdown creation, relative image, duplicate headings, highlighted code, math, translation navigation and removal, pagination and empty archive/feed.'
   );
 } finally {
   await browser?.close();
