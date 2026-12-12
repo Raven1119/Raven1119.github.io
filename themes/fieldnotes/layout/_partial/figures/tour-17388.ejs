@@ -1,0 +1,42 @@
+<%
+// Each solid stroke contracts one maximal path shared by both solutions.
+// The 62-vertex intermediate cycle is a reconstruction, not a solver trace.
+const states = [
+  [3, isEn ? 'Three cycles' : '三个环',
+   isEn ? '179 + 46 + 16 vertices. Only the first cycle includes the depot.' : '179 + 46 + 16 个点。只有第一个环经过起点。'],
+  [2, isEn ? 'Join the two smaller cycles' : '接通两个小环',
+   isEn ? '179 + 62 vertices. The two smaller cycles now meet, but the depot still cannot reach them.' : '179 + 62 个点。两个小环已经接通，从起点仍然到不了那里。'],
+  [1, isEn ? 'One tour' : '合成一条路线',
+   isEn ? 'All 241 vertices now lie on a single tour through the depot.' : '241 个点全部连通。从 1 号点出发，可以走遍所有选中的点再回到起点。']
+];
+const points = [[1,53,34],[45,136,34],[100,192,34],[263,258,34],[415,314,34],
+  [166,53,91],[89,136,91],[182,53,148],[210,136,148],[64,192,148],[455,258,148],[37,314,148]];
+%><figure class="note-figure" data-note-figure="acrospire" aria-labelledby="tour-title">
+  <figcaption id="tour-title">
+    <strong><%= isEn ? 'Six edges make the difference' : '换六条边，把三个环连成一个' %></strong>
+    <span><%= isEn ? 'The square marks the depot. Solid lines condense shared paths. Red dashes mark the six replaceable edges, each costing one unit.' : '方块标出起点，实线代表两份解共有的路段。红色虚线是可以替换的六条边，每条耗时 1。' %></span>
+  </figcaption>
+  <div class="nf-controls" role="group" aria-label="<%= isEn ? 'Select a connection pattern' : '选择接法' %>" data-controls hidden>
+    <% for (const [n,label] of states) { %><button type="button" data-candidate="<%= n %>"><%= label %></button><% } %>
+  </div>
+  <span class="sr-only" role="status" data-status></span>
+  <% for (const [n,label,description] of states) { %>
+  <section data-record="<%= n %>" data-nodes="">
+    <svg class="nf-diagram" viewBox="0 0 386 184" role="img" aria-label="<%= label + '. ' + description %>">
+      <path d="M53 34V91 M136 34V91 M53 148H136 M192 34H258 M192 148H258 M314 34C391 34 391 148 314 148" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <g stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="5 3" fill="none">
+        <path d="<%= n === 3 ? 'M258 34V148 M314 34V148' : 'M258 34H314 M258 148H314' %>"/>
+        <path d="<%= n === 1 ? 'M53 34C-8 34 -8 148 53 148 M53 91H136 M136 34H192 M136 148H192' : 'M53 34H136 M53 91V148 M136 91V148 M192 34V148' %>"/>
+      </g>
+      <% for (const [v,x,y] of points) { %>
+        <% if (v === 1) { %><rect x="47" y="28" width="12" height="12" fill="currentColor"/>
+        <% } else { %><circle cx="<%= x %>" cy="<%= y %>" r="4" fill="currentColor"/><% } %>
+        <text x="<%= y === 91 ? (v === 166 ? 74 : 119) : x %>" y="<%= y === 148 ? 172 : y - 13 %>" text-anchor="middle" style="font: 500 15px var(--mono)"><%= v %></text>
+      <% } %>
+    </svg>
+    <strong><%= isEn ? 'Reachable prize from vertex 1' : '从 1 号点能拿到的奖励' %> · <%= n === 1 ? 17388 : 12749 %> / 17388</strong>
+    <div class="nf-legend"><%= description %></div>
+  </section>
+  <% } %>
+  <p class="nf-foot"><%= isEn ? 'Vertex IDs are from the instance. All three configurations cost 242. The middle one reconstructs an intermediate step for comparison.' : '图中数字为实际节点编号。三种接法的总耗时都是 242。中间一步由两份解重构，用于对照。' %></p>
+</figure>
