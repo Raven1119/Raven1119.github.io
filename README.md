@@ -46,6 +46,8 @@ npm run new -- "第一篇研究手记"
 
 索引、文章扉页和分享封面共用 `themes/fieldnotes/layout/_partial/plate.ejs` 的几何路径，按尺寸选择线条密度。新增版画时，在 `source/_data/editions.json` 用文章 slug 登记固定版号和封面模式。未登记的文章使用通用封面。修改插图或中英文标题后，依次执行 `npm run build`、`node tools/render-covers.mjs` 和 `npm run build`，更新并检查中英文共用的 1200 × 630 分享图。
 
+首页的 44.32 秒版画由 `themes/fieldnotes/layout/_partial/slip.ejs` 根据锁相文章的方程生成。一周等分为 108 个相位间隔，各道斜线的横坐标对应通过该相位的时间。索引中已有的四个题签由 `_partial/lettering.ejs` 绘制，在 `editions.json` 里用 `label` 和 `subtitle_en` 关联。新手记默认直接使用原题，无需绘制字形。
+
 ### 英文版本
 
 翻译为可选的 Markdown 页面，放在 `source/en/notes/<slug>/index.md`，头部使用 `layout: translation`、`translation_of: <原文 slug>`、`title` 和 `summary`。发布后，文章页的 ZH / EN 按钮连接两个独立地址。只有原文的手记保留原文内容。下架原文也会从发布产物中移除对应的译文。

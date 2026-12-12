@@ -1,7 +1,7 @@
 <%
-// Three print sizes share the same outer paths. Keep only the contour at index scale.
+// Three print sizes share the same outer paths. At index scale, taper the contours from ink to a hairline.
 const small = size === 'index', print = size === 'print';
-const intervals = print ? (slug === 'relic-intro' ? 29 : 39) : small ? 2 : 9;
+const intervals = print ? (slug === 'relic-intro' ? 29 : 39) : small ? 5 : 9;
 const coordinate = x => +x.toFixed(2);
 function trace(t) {
   const s = 2*t-1;
@@ -34,11 +34,11 @@ function trace(t) {
   }
   return 'M4 92H80L140 22 177 92 234 22H316';
 }
-const weight=print ? .44 : small ? 4.3 : 1.54;
+const weight=print ? .44 : small ? 3.1 : 1.54;
 %><svg class="plate" aria-hidden="true" viewBox="0 0 320 120" fill="none" stroke="currentColor" stroke-width="<%=weight%>">
   <% for (let i=0;i<=intervals;i++) {
     const t=i/intervals;
-    const width=i===0 ? weight*(print ? 2.4 : 1.48) : weight;
+    const width = small ? 1.4 + 6 * (1 - t) ** 2.5 : i === 0 ? weight * (print ? 2.4 : 1.48) : weight;
     const d=trace(t).replace(/-?\d+\.\d+/g, n=>coordinate(Number(n)));
   %><path <% if(i===intervals) { %>class="echo"<% } %> d="<%=d%>" stroke-width="<%=coordinate(width)%>"/>
   <% } %>

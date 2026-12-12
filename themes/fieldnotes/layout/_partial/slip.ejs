@@ -1,0 +1,15 @@
+<%
+// At φ = 3π/2 + θ the speed is Δω + K cos θ. Integrate its reciprocal
+// over equal phase steps, then place the times on a shifted one-period strip.
+const detuning = 1.01, coupling = 1;
+const ratio = Math.sqrt((detuning - coupling) / (detuning + coupling));
+const period = 2 * Math.PI / Math.sqrt(detuning ** 2 - coupling ** 2);
+const lines = Array.from({length:108}, (_, i) => {
+  const halfAngle = Math.PI * (i / 108 - .5);
+  const fraction = .5 + Math.atan(ratio * Math.tan(halfAngle)) / Math.PI;
+  return 'M' + (442 * ((fraction + .12) % 1)).toFixed(2) + ' 200l98 -200';
+}).join('');
+%><span class="slip-print" aria-hidden="true">
+  <svg viewBox="0 0 540 200" fill="none"><path d="<%= lines %>"/></svg>
+  <span><%= period.toFixed(2) %><small> s</small></span>
+</span>

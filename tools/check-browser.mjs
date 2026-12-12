@@ -49,7 +49,7 @@ async function fits(page) {
     const bad = [];
     if (document.documentElement.scrollWidth > width + 1) bad.push('document');
     for (const node of document.querySelectorAll(
-      '.hero-copy,.cover-art,.meter,.featured-copy,.article-column,.prose img,.row-title,.toc-panel,.site-header button,.article-header h1,.simple-view h1,.note-figure,.nf-diagram,.nf-values dd,.note-figure button'
+      '.hero-copy,.cover-art,.meter,.featured-copy,.slip-print,.lettering,.article-column,.prose img,.row-title,.toc-panel,.site-header button,.article-header h1,.simple-view h1,.note-figure,.nf-diagram,.nf-values dd,.note-figure button'
     )) {
       const rect = node.getBoundingClientRect();
       if (rect.width && (rect.left < -1 || rect.right > width + 1)) bad.push(node.className || node.tagName);
@@ -126,6 +126,15 @@ try {
       await chart.click();
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) < 0.99);
     }
+    const print = page.locator('.slip-print');
+    if (await print.count()) {
+      const period = (2 * Math.PI) / Math.sqrt(1.01 ** 2 - 1);
+      assert.equal(await print.innerText(), period.toFixed(2) + ' s');
+      assert.equal(
+        await print.locator('path').evaluate((path) => path.getAttribute('d').split('M').length - 1),
+        108
+      );
+    }
     const geometry = () =>
       page.evaluate(() =>
         [
@@ -136,7 +145,10 @@ try {
           '#featured-heading',
           '#notes-index small',
           '.featured-copy',
+          '.slip-print',
           '.archive-row',
+          '.lettering',
+          '.row-title',
           '.intaglio',
           '.footer .mark',
           '.footer'
@@ -168,6 +180,11 @@ try {
         return next && next !== value;
       }, stamp);
       await timecode.waitFor({ state: 'hidden' });
+      await fault.press('Enter');
+      await timecode.waitFor({ state: 'visible' });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await timecode.waitFor({ state: 'hidden', timeout: 1000 });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
     }
     const row = page.locator('.archive-row').first();
     const title = row.locator('.row-title');

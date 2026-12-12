@@ -105,9 +105,9 @@
   function scrambleTitle(event) {
     if (root.dataset.mode !== 'ai' || motion.matches || byId('mode-shutter').classList.contains('active'))
       return;
-    const item = event.target.closest('.archive-row, .featured-copy h2 a, .article-header h1');
+    const item = event.target.closest('.archive-row, .featured-copy, .article-header h1');
     if (!item || item.contains(event.relatedTarget)) return;
-    const title = item.querySelector('.row-title') || item;
+    const title = item.querySelector('.row-title, #featured-heading') || item;
     if (title.querySelector('.title-noise')) return;
     const text = (title.querySelector('[data-en]') || title).firstChild;
     if (!text || text.nodeType !== Node.TEXT_NODE) return;

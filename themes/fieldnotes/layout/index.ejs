@@ -31,17 +31,20 @@ const count = String(posts.length).padStart(2,'0');
     <canvas id="replay" aria-hidden="true"></canvas>
   </div>
   <% if (featured) { %>
-  <article class="featured-copy" aria-labelledby="featured-heading">
-    <div class="plate-label">
-      <span class="figure-id cipher">01</span><span class="display-label">Featured</span>
-      <small><%- tr('本期研究',' ') %></small>
-    </div>
-    <h2 id="featured-heading"><a href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr(featured.title, translated?.title || featured.title_en) %></a></h2>
-    <p><%- tr(featured.summary || truncate(strip_html(featured.excerpt || featured.content),{length:110}), translated?.summary || featured.summary_en) %></p>
-    <div class="entry-meta">
-      <time datetime="<%= date_xml(featured.date) %>"><%= date(featured.date,'YYYY.MM.DD') %></time>
-      <a class="read-action" href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr('阅读全文','Read essay') %> <span>↗</span></a>
-    </div>
+  <article>
+    <a class="featured-copy" aria-labelledby="featured-heading" href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>>
+      <div class="plate-label">
+        <span class="figure-id cipher">01</span><span class="display-label">Featured</span>
+        <small><%- tr('本期研究',' ') %></small>
+      </div>
+      <h2 id="featured-heading"><%- tr(featured.title, translated?.title || featured.title_en) %></h2>
+      <p><%- tr(featured.summary || truncate(strip_html(featured.excerpt || featured.content),{length:110}), translated?.summary || featured.summary_en) %></p>
+      <div class="entry-meta">
+        <time datetime="<%= date_xml(featured.date) %>"><%= date(featured.date,'YYYY.MM.DD') %></time>
+        <span class="read-action"><%- tr('阅读全文','Read essay') %> <span>↗</span></span>
+      </div>
+      <% if (featured.slug === 'phase-lock') { %><%- partial('_partial/slip') %><% } %>
+    </a>
   </article>
   <% } %>
 </section>

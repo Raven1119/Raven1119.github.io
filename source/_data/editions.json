@@ -1,6 +1,6 @@
 {
-  "phase-lock": {"number":"01","mode":"science"},
-  "lumina-2-intro": {"number":"02","mode":"ai"},
-  "acrospire-intro": {"number":"03","mode":"ai"},
-  "relic-intro": {"number":"04","mode":"science"}
+  "phase-lock": {"number":"01","mode":"science","label":"Phase Slip","subtitle_en":"One phase slip at the locking boundary"},
+  "lumina-2-intro": {"number":"02","mode":"ai","label":"Lumina 2.0","subtitle_en":"The continuity of experience"},
+  "acrospire-intro": {"number":"03","mode":"ai","label":"Acrospire","subtitle_en":"The search for better algorithms"},
+  "relic-intro": {"number":"04","mode":"science","label":"Relic","subtitle_en":"The correspondence between electrodes and cells"}
 }

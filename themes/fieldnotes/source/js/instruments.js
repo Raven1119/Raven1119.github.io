@@ -114,6 +114,15 @@
     c.arc(0, 0, r, 0, tau);
     c.fillStyle = ink;
     c.fill();
+    // Turned lines stay on the static dial layer, clear of both scales.
+    c.beginPath();
+    c.strokeStyle = 'rgba(110,118,127,.31)';
+    c.lineWidth = 0.68;
+    for (let radius = r * 0.85; radius > r * 0.18; radius -= 2.5) {
+      c.moveTo(radius, 0);
+      c.arc(0, 0, radius, 0, tau);
+    }
+    c.stroke();
     const steps = w < 360 ? 120 : 360;
     for (let i = 0; i < steps; i++) {
       const quarter = !(i % (steps / 4)),
@@ -647,6 +656,12 @@
   }
   function reverse(now) {
     rewindFrame = 0;
+    // A queued playback frame may precede the media query change event.
+    if (!rewind) return;
+    if (motion.matches) {
+      resetView();
+      return;
+    }
     const { start, from, samples, duration } = rewind;
     const u = clamp((now - start) / duration, 0, 1);
     if (u === 1) {

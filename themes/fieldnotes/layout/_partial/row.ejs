@@ -1,7 +1,16 @@
-<a class="archive-row" href="<%= url_for(row.url) %>" <% if (row.urlEn) { %>data-en-url="<%= url_for(row.urlEn) %>"<% } %>>
+<% const edition = row.slug && site.data.editions[row.slug];
+const label = edition?.label;
+const description = label && row.title.startsWith(label+'：') ? row.title.slice(label.length + 1) : row.title;
+%><a class="archive-row<%=label?' lettered':''%>" href="<%= url_for(row.url) %>" <% if (row.urlEn) { %>data-en-url="<%= url_for(row.urlEn) %>"<% } %>>
   <span class="num cipher"><%= row.number %></span>
+  <% if (label) { %>
+    <span class="folio">
+      <span class="sr-only"><%= label %> </span>
+      <%- partial("_partial/lettering",{slug:row.slug}) %>
+    </span>
+  <% } %>
   <% if (row.slug) { %><%- partial("_partial/plate",{slug: row.slug, size:"index"}) %><% } %>
-  <span class="row-title"><%- tr(row.title, row.en) %></span>
+  <span class="row-title"><%- tr(description, edition?.subtitle_en || row.en) %></span>
   <span class="tag"><%- tr(row.kind, topic_en(row.kind)) %></span><span class="year"><%= row.meta %></span>
   <svg class="jump" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 18 17 3M4 3h13v13"/></svg>
 </a>

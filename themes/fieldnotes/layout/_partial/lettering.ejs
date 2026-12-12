@@ -1,0 +1,50 @@
+<%
+// Four drawings, set on a common 100-unit cap height. The projected widths
+// include optical spacing, so both faces occupy the same box.
+const layouts = {
+  'phase-lock':     ['PHASE SLIP',  [0,93,187,281,381,511,610,696,740], 822],
+  'lumina-2-intro': ['LUMINA',      [0,78,182,313,359,457], 694],
+  'acrospire-intro':['ACROSPIRE',   [0,90,196,286,394,494,588,632,730], 810],
+  'relic-intro':    ['RELIC',       [0,97,193,278,321], 420]
+};
+const [label, offsets, length] = layouts[slug];
+const fine = {
+  A: 'M0 100 40 0H51L91 100H72L63 77H16L7 100ZM18.5 71H60.5L39.5 17Z',
+  C: 'M96 73C92 88 78 102 53 102C21 102 1 80 1 50S23 -2 54 -2C75 -2 91 9 96 27H88C82 11 70 4 54 4C32 4 20 21 20 50S32 96 54 96C70 96 83 89 89 73Z',
+  E: 'M0 0H80V6H18V46H66L59 52H18V94H80V100H0Z',
+  H: 'M0 0H18V46H66V0H84V100H66V52H18V100H0Z',
+  I: 'M0 0H18V100H0Z',
+  L: 'M0 0H18V94H74V100H0Z',
+  M: 'M0 100V0H17L56 80 94 0H106V100H88V29L54 100H47L7 19V100Z',
+  N: 'M0 100V0H13L81 78V0H88V100H76L7 21V100Z',
+  O: 'M51 -2C82 -2 102 20 102 50S82 102 51 102S0 79 0 50S20 -2 51 -2ZM51 4C29 4 19 20 19 50S30 96 51 96S83 80 83 50S73 4 51 4Z',
+  P: 'M0 100V0H46C68 0 82 9 82 28S66 57 45 57H23L29 51H44C57 51 64 44 64 28S56 6 44 6H18V100Z',
+  R: 'M0 100V0H48C70 0 83 10 83 28C83 44 72 54 54 56L86 100H65L28 50H47C59 50 65 42 65 28S58 6 47 6H18V100Z',
+  S: 'M3 72H10C13 88 25 96 45 96C62 96 73 89 73 78C73 65 59 61 39 56C16 50 5 42 5 26C5 8 21 -2 44 -2C64 -2 79 7 82 23H75C72 11 60 4 44 4C26 4 17 11 17 20C17 32 28 35 50 41C73 47 86 54 86 71C86 90 70 102 45 102C20 102 6 91 3 72Z',
+  U: 'M0 0H18V62C18 83 27 94 48 94C70 94 80 82 80 61V0H87V62C87 87 72 102 46 102C16 102 0 89 0 62Z'
+};
+const bold = {
+  A: 'M-3 100 26 0H66L94 100H64L61 84H29L25 100ZM34 63H56L46 22Z',
+  C: 'M97 61V79L76 100H19L2 82V21L23 0H80L97 18V40H66V24H32V76H66V61Z',
+  E: 'M0 0H80L70 23H30V39H75L63 60H30V77H80V100H0Z',
+  H: 'M0 0H30V36H56V0H86V100H56V62H30V100H0Z',
+  I: 'M0 0H30V100H0Z',
+  L: 'M0 0H30V74H72V100H0Z',
+  M: 'M0 100V0H40L58 49 77 0H117V100H89V45L69 100H47L27 45V100Z',
+  N: 'M0 100V0H27L60 46V0H88V100H62L28 54V100Z',
+  O: 'M19 0H83L100 17V81L81 100H17L0 83V19ZM31 24V76H69V24Z',
+  P: 'M0 100V0H67L82 15V53L63 72H30V100ZM30 24V50H53V24Z',
+  R: 'M0 100V0H68L83 15V48L66 63L86 100H54L30 47H53V24H30V100Z',
+  S: 'M2 64H32V77H58V65L4 48V18L22 0H86L76 23H32V33L87 49V82L69 100H2Z',
+  U: 'M0 0H30V75H59V0H89V80L69 100H17L0 83Z'
+};
+%><svg class="lettering" viewBox="-6 -3 <%= length+29 %> 106" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
+  <% for (const [mode,face] of [['science',fine],['ai',bold]]) { %>
+    <g class="<%=mode%>-only" transform="<%= mode==='ai' ? 'translate(17) skewX(-9.5)' : '' %>">
+      <% [...label.replace(' ','')].forEach((letter,i) => { %>
+        <path transform="translate(<%=offsets[i]%>)" d="<%=face[letter]%>"/>
+      <% }) %>
+      <% if (slug==='lumina-2-intro') { %><text x="566" y="46" font-family="Inter,sans-serif" font-size="62" font-weight="<%=mode==='ai'?850:480%>" letter-spacing="-1">2.0</text><% } %>
+    </g>
+  <% } %>
+</svg>
