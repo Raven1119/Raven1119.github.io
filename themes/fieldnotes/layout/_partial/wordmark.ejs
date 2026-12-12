@@ -1,6 +1,12 @@
 <% const id = 'raven-' + position; %>
 <svg class="wordmark" viewBox="0 0 912 200" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
   <defs>
+    <% if(position === 'cover') { %>
+      <radialGradient id="counterprint" gradientUnits="userSpaceOnUse" cx="1500" cy="280" r="250">
+        <stop offset="99.8%" stop-color="#f8f9fb"/>
+        <stop offset="100%" stop-color="#080a0d"/>
+      </radialGradient>
+    <% } %>
     <g id="<%= id %>-science">
       <path d="M0 200V0H101C142 0 166 19 166 56C166 88 144 108 109 111L172 200H130L56 99H96C117 99 130 84 130 56S117 12 96 12H36V200Z"/>
       <path d="M183 200 263 0H285L365 200H327L309 154H215L197 200ZM220 142H304L262 35Z"/>

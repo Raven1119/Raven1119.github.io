@@ -157,6 +157,78 @@ try {
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     paint(ctx, w, h, [1.7, 1.25, -0.4, 2.45, 0.76, 0.5]);
+    // The circle and the field share the cover's coordinate system (100 × 45).
+    // Sever the circle along the projected fault. Each half carries a slightly
+    // different translation and a short trail of displaced grains.
+    const original = ctx.getImageData(0, 0, w, h).data;
+    const pixels = ctx.createImageData(w, h),
+      data = pixels.data;
+    let seed = 21739;
+    const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let j = 0; j < h; j++) {
+      const v = (j + 0.5) / h;
+      const row = Math.round(j - (h * 4.6) / 52.2);
+      const band = Math.sin(Math.floor(v * 148) * 12.35) * 0.5 + Math.cos(Math.floor(v * 245) * 18.34) * 0.5;
+      const shift = band ** 13 * 8.4 + (rng() - 0.5) ** 7 * 53;
+      for (let i = 0; i < w; i++) {
+        const u = (i + 0.5) / w;
+        const px = 23 + 82 * u,
+          py = -4.5 + 52.2 * v;
+        const delta = (v - 0.925 + 0.862 * (u - 0.045)) * 52.2 - 4.6;
+        const direction = delta > 0 ? 1 : -1;
+        const vertical = py - 22 - direction * 0.43;
+        const lateral = px - 76 + direction * 1.82 + shift;
+        const d = Math.hypot(lateral, vertical) - 17.48;
+        const density = Math.max(0, 1 - Math.abs(delta) / 18);
+        const edge = d + (rng() - 0.5) * (0.06 + 2 * density ** 2);
+        const inside = edge < 0;
+        const k = (j * w + i) * 4;
+        const old = 4 * (row * w + i);
+        data[k + 3] = 255;
+        const r = original[old] ?? 5,
+          g = original[old + 1] ?? 5;
+        const opacity = Math.min(1, Math.max(0, (r - 5) / 237));
+        const rawRed = r - g > 40;
+        const detail = (g - 5) / 250;
+        const protect = inside
+          ? 1
+          : Math.min(1, Math.max(0, Math.max((py - 17.3) * 0.31, (px - 64) * 0.119) + (rng() - 0.5) * 0.46));
+        const distress = rng() ** 30 * 18 * density;
+        const open = Math.abs(delta) < Math.max(0, (u - 0.045) * 1.69) + 0.35;
+        let val = 5,
+          light = 5;
+        if (inside) {
+          const scar = Math.abs(delta) < Math.max(0, (u - 0.045) * 2.1) + 0.85 + distress;
+          const dust = rawRed || rng() < 0.78;
+          val = scar ? 5 : 241;
+          light = scar ? 5 : 15;
+          const distressBand = rng() ** 8 * 18;
+          if (Math.abs(delta) > 4 + density * distressBand && !scar) {
+            val = 241;
+            light = 15;
+          } else if (open) {
+            val = light = 5;
+          } else if (dust) {
+            val += (5 - val) * opacity;
+            light += (5 - light) * opacity;
+          } else {
+            val += (255 - val) * detail;
+            light += (255 - light) * detail;
+          }
+        } else {
+          val = r;
+          light = g;
+          if (edge < distress && rng() < 0.31) {
+            val = 237;
+            light = 12;
+          }
+        }
+        data[k] = 5 + (val - 5) * protect;
+        data[k + 1] = 5 + (light - 5) * protect;
+        data[k + 2] = 5 + (light - 5 + Math.max(0, val - light) * 0.046) * protect;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
     return canvas.toDataURL('image/webp', 0.88).split(',')[1];
   });
   await writeFile('source/images/fault.webp', Buffer.from(image, 'base64'));

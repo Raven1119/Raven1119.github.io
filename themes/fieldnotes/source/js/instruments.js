@@ -22,6 +22,24 @@
     paper.dataset.imprint = effect;
     signalTimer = setTimeout(() => delete paper.dataset.imprint, 960);
   }
+  // Reuse the same projected disc for the wave, its dial and the cut through the N.
+  const counterprint = document.getElementById('counterprint');
+  let mask;
+  function register() {
+    const disc = vector.getBoundingClientRect(),
+      field = canvas.getBoundingClientRect(),
+      type = wordmark.getBoundingClientRect();
+    if (!field.width || !type.width) return;
+    const x = disc.left + disc.width * 0.5,
+      y = disc.top + disc.height * 0.5,
+      radius = disc.width * 0.46;
+    const units = wordmark.viewBox.baseVal.width / type.width;
+    counterprint.setAttribute('cx', (x - type.left) * units);
+    counterprint.setAttribute('cy', (y - type.top) * units);
+    counterprint.setAttribute('r', radius * units);
+    mask = new Path2D();
+    mask.arc(x - field.left, y - field.top, radius, 0, tau);
+  }
   const origin = -0.52;
   const tau = Math.PI * 2;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -35,6 +53,14 @@
     phase = origin,
     probe = 0.5;
   let pulse = -Infinity;
+  // One unprompted acquisition. Any input immediately takes over the same integrator.
+  let opening = !motion.matches && !ai() && !document.hidden,
+    firstFrame,
+    releasing = false;
+  function takeControl() {
+    opening = false;
+    releasing = false;
+  }
   let last,
     frame,
     visible = false;
@@ -62,30 +88,64 @@
     c.lineTo(X, Y);
     c.stroke();
   }
+  const ink = '#080a0d',
+    ivory = '#f8f9fb',
+    crimson = '#f21a29';
   function phasors(re, im) {
     const f = fit(vector);
     if (!f) return;
     const { c, w } = f,
-      r = w * 0.417;
-    c.translate(w / 2, w / 2);
-    c.strokeStyle = '#a4aab2';
+      r = w * 0.46;
+    c.translate(w * 0.5, w * 0.5);
     c.beginPath();
     c.arc(0, 0, r, 0, tau);
-    c.stroke();
-    for (let i = 0; i < 32; i++) {
-      const t = (i * tau) / 32;
-      const a = r + (i % 8 === 0 ? 5 : 2);
-      line(c, Math.cos(t) * r, Math.sin(t) * r, Math.cos(t) * a, Math.sin(t) * a, '#646d78', 0.85);
+    c.fillStyle = ink;
+    c.fill();
+    const n = w < 360 ? 144 : 360;
+    for (let i = 0; i < n; i++) {
+      const a = (tau * i) / n;
+      const mark = r + (i % (n / 4) === 0 ? 0.038 : i % 10 === 0 ? 0.023 : i % 5 === 0 ? 0.015 : 0.009) * w;
+      line(
+        c,
+        (r + 3) * Math.cos(a),
+        (r + 3) * Math.sin(a),
+        mark * Math.cos(a),
+        mark * Math.sin(a),
+        i % 5 ? '#7f8792' : ink,
+        i % (n / 4) === 0 ? 1.4 : 0.75
+      );
     }
-    for (const p of channels) line(c, 0, 0, Math.cos(p.x) * r, -Math.sin(p.x) * r, '#89919b', 0.85);
-    line(c, 0, 0, re * r, -im * r, '#0b0e12', 2);
-    c.fillStyle = '#0b0e12';
-    c.fillRect(re * r - 2, -im * r - 2, 4, 4);
+
+    for (const p of channels) {
+      const angle = p.x - Math.PI / 2;
+      const reach = r * 0.974;
+      c.globalAlpha = 0.62;
+      line(c, 0, 0, Math.cos(angle) * reach, Math.sin(angle) * reach, ivory, 0.7);
+      c.globalAlpha = 1;
+      c.save();
+      c.rotate(angle);
+      c.fillStyle = ivory;
+      c.fillRect(reach - 2, -1.5, 3, 3);
+      c.restore();
+    }
+    const a = Math.atan2(im, re) - Math.PI / 2;
+    const length = Math.hypot(im, re) * r * 0.974;
+    c.rotate(a);
+    line(c, 0, 0, length, 0, ivory, 2);
+    c.fillStyle = ivory;
+    c.fillRect(length - 3, -3, 6, 6);
   }
   // Exact critically damped step for phase error about a piecewise constant target.
   function waves(c, w, h, now, dt) {
-    const active = !!pointer || pinned;
-    const omega = active ? 8.2 : 3.8;
+    firstFrame ??= now;
+    if (opening && locked && now - pulse > 235) {
+      opening = false;
+      releasing = true;
+    }
+    if (releasing && now - pulse > 1150) releasing = false;
+    const collecting = opening && now - firstFrame > 200;
+    const active = !!pointer || pinned || collecting;
+    const omega = collecting ? 17 : releasing ? 7 : active ? 8.2 : 3.8;
     const decay = Math.exp(-omega * dt);
     let re = 0,
       im = 0,
@@ -121,92 +181,79 @@
     hero.classList.toggle('pulse', signal);
     if (!motion.matches) phase -= dt * 0.38;
     canvas.dataset.sync = r.toFixed(7);
-    state.textContent = locked ? 'LOCKED' : active ? 'COUPLING' : 'DRIFT';
-    metric.textContent = 'max |φ| = ' + error.toFixed(3) + ' rad';
+    const status = locked ? 'LOCKED' : active ? 'COUPLING' : 'DRIFT';
+    if (state.textContent !== status) state.textContent = status;
+    const label = 'max |φ| = ' + error.toFixed(3) + ' rad';
+    if (metric.textContent !== label) metric.textContent = label;
     const value = (100 * r).toFixed(3);
     if (meter.dataset.value !== value) {
       meter.dataset.value = value;
-      meter.innerHTML = value + '<small>%</small>';
+      meter.firstChild.nodeValue = value;
     }
     phasors(re, im);
-    const small = w < 540,
-      l = small ? 25 : 48,
-      span = w - l - 8,
-      y = h * 0.48,
-      a = Math.min(h * 0.364, y - 23, h - y - 29);
-    const periods = small ? 1 : 2;
-    const ink = '#0b1016',
-      muted = '#55606b',
-      minor = '#b5bdc7';
-    c.fillStyle = muted;
-    for (const i of [-1, 0, 1]) {
-      const v = Math.round(y - a * i) + 0.5;
-      c.fillText(i === 1 ? '+1' : i === 0 ? ' 0' : '−1', 1, v);
-      line(c, l - 6, v, w - 4, v, i ? '#dce1e6' : '#929ba5', 1);
-    }
-    const ticks = periods * 80;
-    c.textAlign = 'center';
-    const labels = ['0', 'π/2', 'π', '3π/2', '2π', '5π/2', '3π', '7π/2', '4π'];
-    for (let i = 0; i <= ticks; i++) {
-      const x = Math.round(l + (span * i) / ticks) + 0.5;
-      const main = i % 20 === 0,
-        s = main ? 6 : i % 5 ? 1.8 : 3.5;
-      line(c, x, y - s, x, y + s, main ? muted : minor);
-      if (main) {
-        c.fillText(labels[i / 20], Math.min(x, w - 10), h - 14);
-        for (const k of [-1, 1]) line(c, x, y + k * a - 4, x, y + k * a + 4, '#939eab');
+    const narrow = w <= 760;
+    const periods = narrow ? 1.37 : 2.04;
+    const y = h * 0.5,
+      a = h * (narrow ? 0.422 : 0.437);
+    const at = (u, p) => y - a * Math.sin(tau * periods * u + phase + p);
+    const section = 0.5 + 0.44 * Math.sin(phase * 1.53);
+    const q = pointer ? clamp(pointer.x / w, 0, 1) : 0.5;
+    probe = motion.matches ? q : probe + (q - probe) * (1 - Math.exp(-14 * dt));
+    const samples = Math.ceil(w / 2);
+    const lines = channels.slice(0, locked ? 1 : channels.length).map((p) => {
+      const path = new Path2D();
+      for (let i = 0; i <= samples; i++) path.lineTo((w * i) / samples, at(i / samples, p.x));
+      return path;
+    });
+    function draw(inside) {
+      const color = inside ? ivory : ink;
+      const cut = signal ? crimson : color;
+      const ticks = narrow ? 72 : 200;
+      c.globalAlpha = 0.52;
+      line(c, 0, y, w, y, color, 0.8);
+      for (let i = 0; i <= ticks; i++) {
+        const x = Math.floor((w * i) / ticks) + 0.5,
+          s = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 1.8;
+        line(c, x, y - s, x, y + s, color, 0.8);
       }
-    }
-    for (let i = 0; i <= 40; i++) {
-      const v = y + a * (i / 20 - 1),
-        len = i % 5 ? 2 : 6;
-      line(c, l - len, v, l, v, minor);
-      line(c, w - 8, v, w - 8 + len, v, minor);
-    }
-    const at = (u, p) => y - Math.sin(periods * tau * u + phase + p) * a;
-    const sample = 0.5 + 0.44 * Math.sin(phase * 1.53);
-    const section = l + span * sample;
-    const graphite = c.createLinearGradient(section - span * 0.36, 0, section + span * 0.36, 0);
-    graphite.addColorStop(0, '#434f5b');
-    graphite.addColorStop(0.5, ink);
-    graphite.addColorStop(1, '#434f5b');
-    // Once locked, only one curve is rasterised.
-    const samples = Math.ceil(span / 1.5);
-    for (let j = 0; j < (locked ? 1 : channels.length); j++) {
-      const p = channels[j],
-        emphasis = j === 6 || locked;
-      c.beginPath();
-      for (let i = 0; i <= samples; i++) {
-        const u = i / samples;
-        c.lineTo(l + span * u, at(u, p.x));
-      }
-      c.strokeStyle = emphasis ? (signal ? '#d31424' : ink) : graphite;
-      c.globalAlpha = emphasis ? 1 : 0.24 + 0.75 * Math.pow(1 - Math.abs(j - 6.5) / 7, 1.2);
-      c.lineWidth = emphasis ? 2.15 : 1.23;
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    // A moving sampling section follows the real channel amplitudes.
-    if (!active && !motion.matches && !locked) {
-      c.fillStyle = ink;
-      for (const [j, p] of channels.entries()) {
-        c.globalAlpha = 0.34 + 0.66 * (1 - Math.abs(j - 6.5) / 7);
-        c.beginPath();
-        c.arc(section, at(sample, p.x), j === 6 ? 3.4 : 2, 0, tau);
-        c.fill();
+      for (const [i, path] of lines.entries()) {
+        const strength = 1 - Math.abs(i - 6.5) / 7;
+        const main = locked || i === 6;
+        c.strokeStyle = main ? cut : color;
+        c.globalAlpha = main ? 1 : 0.24 + 0.75 * strength;
+        c.lineWidth = (main ? 4 : 1.1 + strength * 1.55) * (narrow ? 0.7 : Math.max(1, w / 1600));
+        c.stroke(path);
       }
       c.globalAlpha = 1;
+      if (!active && !motion.matches && !locked) {
+        for (const [i, p] of channels.entries()) {
+          c.fillStyle = color;
+          c.beginPath();
+          c.arc(w * section, at(section, p.x), i === 6 ? 3.8 : 1.9, 0, tau);
+          c.fill();
+        }
+      }
+      if (active && !collecting) {
+        const x = w * probe,
+          v = at(probe, channels[6].x);
+        line(c, x, 22, x, h - 5, cut, 0.8);
+        c.fillStyle = cut;
+        c.fillRect(x - 3.5, v - 3.5, 7, 7);
+        c.textAlign = 'center';
+        c.fillText('A ' + ((y - v) / a).toFixed(3), clamp(x, 42, w - 42), 10);
+      }
     }
-    if (active) {
-      const q = pointer ? clamp((pointer.x - l) / span, 0, 1) : 0.5;
-      probe = motion.matches ? q : probe + (q - probe) * (1 - Math.exp(-14 * dt));
-      const x = l + span * probe,
-        v = at(probe, channels[6].x);
-      line(c, x, 26, x, h - 30, signal ? '#d31424' : '#596470', 0.8);
-      c.fillStyle = signal ? '#d31424' : ink;
-      c.fillRect(x - 3, v - 3, 6, 6);
-      c.fillText('A ' + ((y - v) / a).toFixed(3), clamp(x, 42, w - 42), 14);
-    }
+    if (!mask) register();
+    const outside = new Path2D(mask);
+    outside.rect(0, 0, w, h);
+    c.save();
+    c.clip(outside, 'evenodd');
+    draw(false);
+    c.restore();
+    c.save();
+    c.clip(mask);
+    draw(true);
+    c.restore();
     return !motion.matches;
   }
 
@@ -216,7 +263,15 @@
   function paint(now) {
     frame = 0;
     if (!visible || document.hidden || ai()) return;
-    if (!motion.matches && !pointer && !pinned && now - last < 29 && now - pulse > 480) {
+    if (
+      !motion.matches &&
+      !opening &&
+      !releasing &&
+      !pointer &&
+      !pinned &&
+      now - last < 29 &&
+      now - pulse > 480
+    ) {
       wake();
       return;
     }
@@ -227,6 +282,7 @@
     if (waves(f.c, f.w, f.h, now, dt)) wake();
   }
   function excite() {
+    takeControl();
     if (!motion.matches) {
       pulse = performance.now();
       channels.forEach((p, i) => {
@@ -235,26 +291,28 @@
     }
     wake();
   }
-  function track(e) {
-    if (e.pointerType === 'touch') return;
-    pointer = { x: e.offsetX };
-    wake();
-  }
-  canvas.addEventListener('pointerenter', track);
-  canvas.addEventListener('pointermove', track);
-  canvas.addEventListener('pointerleave', (e) => {
-    if (e.pointerType !== 'touch') {
-      pointer = null;
+  for (const surface of [vector, canvas]) {
+    surface.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      takeControl();
+      pointer = { x: e.clientX - canvas.getBoundingClientRect().left };
       wake();
-    }
-  });
-  canvas.addEventListener('click', (e) => {
-    if (e.pointerType === 'touch' || !pointer) pinned = !pinned;
-    excite();
-  });
+    });
+    surface.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'touch' && e.relatedTarget !== vector && e.relatedTarget !== canvas) {
+        pointer = null;
+        wake();
+      }
+    });
+    surface.addEventListener('click', (e) => {
+      if (e.pointerType === 'touch' || !pointer) pinned = !pinned;
+      excite();
+    });
+  }
   canvas.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      takeControl();
       pinned = !pinned;
       if (!pinned || pointer) excite();
       else wake();
@@ -289,7 +347,7 @@
       for (let j = 0; j <= 112; j++) {
         const u = j / 112;
         const x = w * (1.035 - u * (0.932 - 0.062 * side));
-        const spine = 0.102 + 0.796 * u - 0.092 * Math.sin(Math.PI * u) + center + side * (0.152 - 0.062 * u);
+        const spine = 0.178 + 0.811 * u - 0.077 * Math.sin(Math.PI * u) + center + side * (0.153 - 0.09 * u);
         const width =
           power *
           (i === 1 ? 1.16 : 0.93) *
@@ -422,15 +480,20 @@
     strike = entrance = -Infinity;
     if (overlay.width > 0) overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
   }
-  function trigger(e, tear) {
-    if (!ai() || motion.matches || !image.naturalWidth) return;
-    const y = e ? clamp(e.offsetY / fault.clientHeight, 0, 1) : 0.5;
+  let firstCut,
+    automatic = false;
+  function trigger(e, tear, start = false) {
+    if (!ai() || motion.matches || document.hidden || !visible || !image.naturalWidth) return;
+    const surface = overlay.getBoundingClientRect();
+    const y = e ? clamp((e.clientY - surface.top) / surface.height, 0, 1) : 0.5;
     const now = performance.now();
     if (tear) {
-      if (now - strike < 250) return;
+      clearTimeout(firstCut);
+      if (!automatic && now - strike < 250) return;
+      automatic = start;
       strike = now;
       originY = y;
-      fault.dataset.fractures = String(Number(fault.dataset.fractures || 0) + 1);
+      if (!start) fault.dataset.fractures = String(Number(fault.dataset.fractures || 0) + 1);
       transmit('strike');
     } else {
       if (now - strike < 650 || now - entrance < 350) return;
@@ -459,7 +522,16 @@
       if (!e.repeat) trigger(null, true);
     }
   });
+  function openFault() {
+    if (!ai() || motion.matches || !visible || document.hidden || !image.naturalWidth) return;
+    clearTimeout(firstCut);
+    firstCut = setTimeout(() => trigger(null, true, true), 205);
+  }
+  image.addEventListener('load', openFault, { once: true });
   function resetView() {
+    clearTimeout(firstCut);
+    takeControl();
+    mask = null;
     pinned = false;
     pointer = null;
     last = undefined;
@@ -471,7 +543,10 @@
   }
   document.addEventListener('modechange', () => {
     resetView();
-    if (ai() && visible) transmit('cut');
+    if (ai() && visible) {
+      transmit('cut');
+      openFault();
+    }
   });
   motion.addEventListener('change', resetView);
   document.addEventListener('visibilitychange', () => {
@@ -479,9 +554,16 @@
     else wake();
   });
   document.fonts.ready.then(wake);
-  new ResizeObserver(wake).observe(canvas);
+  new ResizeObserver(() => {
+    mask = null;
+    wake();
+  }).observe(canvas);
+  let firstVisit = true;
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (firstVisit && visible) openFault();
+    firstVisit = false;
+    if (!visible) resetView();
     wake();
   }).observe(hero);
 })();

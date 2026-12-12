@@ -45,7 +45,7 @@ const social = full_url_for('/images/' + cover + '.png');
   <% if (article) { %><meta property="article:published_time" content="<%= date_xml((original || page).date) %>"><% } %>
   <link rel="alternate" type="application/rss+xml" title="<%= config.title %>" href="<%= url_for('/rss.xml') %>">
   <link rel="icon" href="<%= url_for('/favicon.svg') %>" type="image/svg+xml">
-  <noscript><style>.header-controls,.cover-art {display:none!important} main .hero{display:block} .hero .featured-copy{margin-top:45px;width:100%}</style></noscript>
+  <noscript><style>.header-controls,.cover-art {display:none!important} .hero .hero-copy{position:relative;top:0;margin-block:40px}.hero .featured-copy{margin-top:32px}</style></noscript>
   <script>
     try {
       const root = document.documentElement;

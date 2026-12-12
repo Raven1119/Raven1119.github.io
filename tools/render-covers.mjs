@@ -14,7 +14,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' });
   await page.goto(server.url);
   await page.addStyleTag({
-    content: '.site-header{display:none}.hero{min-height:630px;align-content:space-evenly}'
+    content:
+      '.site-header,.featured-copy,.editions{display:none} .hero{margin-top:45px} .footer{display:none}'
   });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => +document.querySelector('#hero-canvas').dataset.sync > 0);

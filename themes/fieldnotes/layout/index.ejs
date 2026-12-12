@@ -12,11 +12,11 @@ const count = String(posts.length).padStart(2,'0');
   </div>
   <div class="cover-art">
     <div class="scope science-only">
+      <canvas id="vector" aria-hidden="true"></canvas>
       <div class="meter">
-        <canvas id="vector" aria-hidden="true"></canvas>
         <div>
           <div class="legend"><span>Coherence</span><span id="regime">—</span></div>
-          <span class="reading" id="meter-value">—</span>
+          <span class="reading" id="meter-value">—<small>%</small></span>
         </div>
       </div>
       <canvas id="hero-canvas" tabindex="0" role="button" aria-label="十四路正弦波的相位同步 / Phase synchronization of fourteen sinusoids"></canvas>
