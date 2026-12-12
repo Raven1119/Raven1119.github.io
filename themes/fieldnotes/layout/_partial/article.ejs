@@ -4,7 +4,9 @@ const body = entry.content.replace(/<!-- note-figure:([a-z0-9-]+) -->/g, (_, nam
 const articleLinks = [...post.categories.toArray(), ...post.tags.toArray()];
 %><article class="article-shell shell">
   <a class="back-button" href="<%= url_for('/archives/') %>">← <%- tr('返回索引','Back to index') %></a>
-  <header class="article-header"><div class="kicker">NOTE // <%= post.feature_label || 'FIELD NOTES' %> / <time datetime="<%= date_xml(post.date) %>"><%= date(post.date,'YYYY.MM.DD') %></time></div>
+  <header class="article-header">
+    <%- partial("_partial/plate",{slug: post.slug}) %>
+    <div class="kicker">NOTE // <%= post.feature_label || 'FIELD NOTES' %> / <time datetime="<%= date_xml(post.date) %>"><%= date(post.date,'YYYY.MM.DD') %></time></div>
     <h1><%= entry.title %></h1>
     <% if (entry.summary) { %><p class="article-subtitle"><%= entry.summary %></p><% } %>
   </header>

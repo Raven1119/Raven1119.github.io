@@ -4,47 +4,44 @@ const translated = featured && note_english(featured);
 const count = String(posts.length).padStart(2,'0');
 %><section class="hero shell" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <div>
-      <div class="plate-label"><span>FIG. 01</span><i></i>
-        <span class="science-only"><%- tr('同轴谐波锁相','Coupled harmonics') %></span>
-        <span class="ai-only"><%- tr('基二蝶形网络','Butterfly network') %></span>
-      </div>
-      <h1 id="hero-title"><span class="science-only">Phase Lock</span><span class="ai-only">Radix-2 FFT</span></h1>
-    </div>
-    <div class="meter">
-      <canvas id="vector" aria-hidden="true"></canvas>
-      <div>
-        <div class="kicker"><span class="science-only">Coherence</span><span class="ai-only">Peak |X| / N</span></div>
-        <div class="reading" id="meter-value">—</div>
-      </div>
-    </div>
+    <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark') %></h1>
+    <p class="masthead"><span lang="zh-CN">独立研究档案</span><i></i><span>Independent Research Archive</span></p>
   </div>
   <div class="hero-canvas-wrap">
     <canvas id="hero-canvas" tabindex="0" aria-label="十四路正弦波的相位同步 / Phase synchronization of fourteen sinusoids"></canvas>
+    <div class="frames" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>
-  <div class="rail">
-    <span><span class="science-only">N = 14</span><span class="ai-only">N = 64</span></span>
-    <span><span class="science-only">R = |Σ exp(iφⱼ)| / N</span><span class="ai-only">X = FFT(x)</span></span>
-    <span id="metric"></span>
-    <span id="regime">—</span>
+  <div class="meter">
+    <div class="plate-label">
+      <span class="figure-id">FIG. 01</span>
+      <span class="science-only">Phase Lock</span><span class="ai-only">Radix-2 FFT</span>
+      <span id="regime">—</span>
+    </div>
+    <canvas id="vector" aria-hidden="true"></canvas>
+    <div class="rail">
+      <span><span class="science-only">R [N = 14]</span><span class="ai-only">Peak |X| / N</span></span>
+      <span class="reading" id="meter-value">—</span>
+      <span id="metric"></span>
+    </div>
   </div>
 </section>
-<% if (featured) { %><section class="featured-wrap shell" aria-labelledby="featured-heading">
-  <div class="section-head"><h2 id="featured-heading">Featured <small><%- tr('本期研究',' ') %></small></h2>
+<div class="editions shell">
+<% if (featured) { %><section class="featured-wrap" aria-labelledby="featured-heading">
+  <div class="section-head"><h2 id="featured-heading">Featured<small><%- tr('本期研究',' ') %></small></h2>
     <span><%= date(featured.date,'YYYY.MM.DD') %></span></div>
   <article class="featured-card">
     <% if (featured.feature_label === 'PHASE DYNAMICS') { %>
     <div class="phase-wrap"><canvas id="phase-canvas" tabindex="0" aria-label="相位轨迹随失谐量的变化 / Phase trajectories under detuning"></canvas></div>
     <% } %>
     <div class="featured-copy">
-      <div class="kicker"><%= featured.feature_label || 'ESSAY' %></div>
       <h2><a href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr(featured.title, translated?.title || featured.title_en) %></a></h2>
       <p><%- tr(featured.summary || truncate(strip_html(featured.excerpt || featured.content),{length:110}), translated?.summary || featured.summary_en) %></p>
       <a class="read-action" href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr('阅读全文','Read essay') %> <span>↗</span></a>
     </div>
   </article>
 </section><% } %>
-<section class="archive shell home-index" aria-labelledby="notes-index">
-  <div class="section-head"><h2 id="notes-index"><a href="<%= url_for('/archives/') %>">Index <small><%- tr('研究索引',' ') %></small></a></h2><span><%= count %> / <a href="<%= url_for('/archives/') %>"><%- tr('全部','All') %> ↗</a></span></div>
+<section class="archive home-index" aria-labelledby="notes-index">
+  <div class="section-head"><h2 id="notes-index"><a href="<%= url_for('/archives/') %>">Index<small><%- tr('研究索引',' ') %></small></a></h2><span><a href="<%= url_for('/archives/') %>"><%- tr('全部','All') %> [<%= count %>] ↗</a></span></div>
   <%- partial('_partial/posts', {posts: posts.limit(6), offset: 0}) %>
 </section>
+</div>

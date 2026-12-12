@@ -1,0 +1,22 @@
+<% const sequence = Array.from({ length: 23 }, (_, i) => i - 11); %>
+<svg viewBox="-50 -50 100 100" class="plate" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25">
+<% if (slug === 'phase-lock') { %>
+  <g transform="scale(.91) rotate(-35)">
+  <% for (const i of sequence) { %>
+    <ellipse cx="<%= i * 3 %>" cy="<%= 10 * Math.sin(i * .25) %>" rx="13" ry="<%= 28 - 9 * Math.cos(.34 * i) %>" transform="rotate(<%= i * -2 %> <%= i * 3 %> 0)"/>
+  <% } %>
+  </g>
+<% } else if (slug === 'relic-intro') { %>
+  <% for (const i of sequence) { %>
+    <ellipse rx="19" ry="43" transform="rotate(<%= i * 180 / 23 %>)"/>
+  <% } %>
+<% } else if (slug === 'acrospire-intro') { %>
+  <% for (const i of sequence) { %>
+    <path d="M-42 0 0-21 42 0 0 21Z" transform="translate(0 <%= i * 2.2 %>) skewX(<%= i * 2.9 %>)"/>
+  <% } %>
+<% } else { %>
+  <% for (const i of sequence) { %>
+    <rect x="-30" y="-30" width="60" height="60" transform="rotate(<%= i * 4 %>) scale(<%= .75 + i * .026 %>)"/>
+  <% } %>
+<% } %>
+</svg>
