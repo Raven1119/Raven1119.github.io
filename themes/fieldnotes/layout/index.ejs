@@ -4,7 +4,7 @@ const translated = featured && note_english(featured);
 const count = String(posts.length).padStart(2,'0');
 %><section class="hero" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark') %></h1>
+    <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark',{position:'cover'}) %></h1>
     <div class="masthead">
       <span><%- tr('独立研究档案','Independent research') %></span>
       <span>Independent <br>Research Archive</span>

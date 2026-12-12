@@ -114,6 +114,8 @@ try {
       await chart.hover();
       await page.waitForFunction(() => document.querySelector('#regime').textContent === 'LOCKED');
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) > 0.995);
+      assert.equal(await page.locator('main').getAttribute('data-imprint'), 'lock');
+      assert.ok(await page.locator('#hero-title .fused').isVisible());
       await chart.click();
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) < 0.99);
     }
@@ -146,6 +148,8 @@ try {
     await capture(page, device + '-ai');
     await fault.press('Enter');
     await page.waitForFunction(() => Number(document.querySelector('.fault').dataset.fractures) > 0);
+    assert.equal(await page.locator('main').getAttribute('data-imprint'), 'strike');
+    assert.deepEqual(await geometry(), before, 'Tear moved the page');
     const row = page.locator('.archive-row').first();
     const title = row.locator('.row-title');
     const text = await title.textContent();
@@ -308,6 +312,7 @@ try {
   await expectMode(page, 'ai');
   await page.locator('.fault').press('Enter');
   assert.equal(await page.locator('.fault').getAttribute('data-fractures'), null);
+  assert.equal(await page.locator('main').getAttribute('data-imprint'), null);
   await page.locator('.archive-row').first().focus();
   assert.equal(await page.locator('.title-noise').count(), 0);
   await page.locator('[data-mode-set=science]').click();

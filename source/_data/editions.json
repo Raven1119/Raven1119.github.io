@@ -1,0 +1,6 @@
+{
+  "phase-lock": {"number":"01","mode":"science"},
+  "lumina-2-intro": {"number":"02","mode":"ai"},
+  "acrospire-intro": {"number":"03","mode":"ai"},
+  "relic-intro": {"number":"04","mode":"science"}
+}

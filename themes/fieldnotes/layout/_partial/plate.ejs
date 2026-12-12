@@ -1,17 +1,48 @@
-<svg class="plate" aria-hidden="true" viewBox="0 0 120 44" fill="none" stroke="currentColor" stroke-width="2">
-  <% if (slug === 'phase-lock') { %>
-    <path d="M2 22 Q16 -13 31 22 T60 22 T89 22 T118 22"/>
-    <path class="echo" d="M2 22 Q16 57 31 22 T60 22 T89 22 T118 22"/>
-  <% } else if (slug === 'lumina-2-intro') { %>
-    <path d="M60 22 C-10 -42 -10 86 60 22 S130 86 60 22Z"/>
-    <path class="echo" d="M60 22 C24 -14 24 58 60 22 S96 58 60 22Z"/>
-  <% } else if (slug === 'acrospire-intro') { %>
-    <path d="M2 39 33 9 53 29 73 9 93 29 118 4"/>
-    <path class="echo" d="M33 39 53 19 73 39 108 4"/>
-  <% } else if (slug === 'relic-intro') { %>
-    <path d="M2 22H39L48 6V38L57 22M118 22H81L72 38V6L63 22"/>
-    <path class="echo" d="M60 2V42"/>
-  <% } else { %>
-    <path d="M2 22H45L72 6 48 38 75 22H118"/>
+<%
+// Three print sizes share the same outer paths. Keep only the contour at index scale.
+const small = size === 'index', print = size === 'print';
+const intervals = print ? (slug === 'relic-intro' ? 29 : 39) : small ? 2 : 9;
+const coordinate = x => +x.toFixed(2);
+function trace(t) {
+  const s = 2*t-1;
+  if (slug === 'phase-lock') {
+    // Cubic Hermite segments sample one sinusoid at different phase offsets.
+    const a = x => (x-4)*Math.PI/104 - .74*s;
+    const y = x => 60-45*Math.sin(a(x));
+    const dy = x => -45*Math.cos(a(x))*Math.PI/12;
+    let path = 'M4 '+y(4);
+    for (let x=4; x<316; x+=26) {
+      const next=x+26;
+      path+=' C'+(x+26/3)+' '+(y(x)+dy(x))+' '+(next-26/3)+' '+(y(next)-dy(next))+' '+next+' '+y(next);
+    }
+    return path;
+  }
+  if (slug === 'lumina-2-intro') {
+    // A closed memory loop with a fixed crossing and two unequal returns.
+    const u=coordinate(59*t);
+    return 'M147 60 C'+(42+u)+' -69 '+(-88+u*2)+' 196 147 60 S'+(236-u)+' 190 147 60Z';
+  }
+  if (slug === 'acrospire-intro') {
+    const dx=coordinate(53*t),dy=coordinate(36*t);
+    return 'M'+(4+dx)+' 112 L'+(78+dx)+' '+(38+dy)+' '+(111+dx)+' '+(71+dy)+' '+
+         (163+dx)+' '+(19+dy)+' '+(190+dx)+' '+(46+dy)+' '+(228+dx)+' '+(8+dy)+' '+(316-dy)+' 8';
+  }
+  if (slug === 'relic-intro') {
+    const end = coordinate(60+49*s), contact = coordinate(60+18*s);
+    return 'M4 '+end+' H36 C94 '+end+' 82 '+contact+' 146 '+contact+
+           ' M174 '+contact+' C238 '+contact+' 226 '+end+' 284 '+end+' H316';
+  }
+  return 'M4 92H80L140 22 177 92 234 22H316';
+}
+const weight=print ? .44 : small ? 4.3 : 1.54;
+%><svg class="plate" aria-hidden="true" viewBox="0 0 320 120" fill="none" stroke="currentColor" stroke-width="<%=weight%>">
+  <% for (let i=0;i<=intervals;i++) {
+    const t=i/intervals;
+    const width=i===0 ? weight*(print ? 2.4 : 1.48) : weight;
+    const d=trace(t).replace(/-?\d+\.\d+/g, n=>coordinate(Number(n)));
+  %><path <% if(i===intervals) { %>class="echo"<% } %> d="<%=d%>" stroke-width="<%=coordinate(width)%>"/>
+  <% } %>
+  <% if(slug==='relic-intro'){ %>
+    <path d="M160 32V88" stroke-width="<%=small?6:print?1.2:3%>" class="junction"/>
   <% } %>
 </svg>

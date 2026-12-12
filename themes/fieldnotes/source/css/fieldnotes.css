@@ -201,6 +201,198 @@ canvas {
   display: block;
   width: 100%;
 }
+/* Both drawings break on the same diagonal. Only the ink, never its box, moves. */
+.wordmark .hairline {
+  opacity: 0;
+}
+:where(#hero-title) .upper {
+  transform: translateY(calc(-1 * var(--gap, 1.25px)));
+}
+:where(#hero-title) .lower {
+  transform: translateY(var(--gap, 1.25px));
+}
+html[data-mode='ai'] .wordmark .upper {
+  transform: translate(12px, -7px);
+}
+html[data-mode='ai'] .wordmark .lower {
+  transform: translate(-12px, 7px);
+}
+html[data-mode='science'] :is(.coupled, .brand, .colophon) .register,
+.hero:not(.coupled) .fused {
+  visibility: hidden;
+}
+#hero-title .hairline {
+  stroke: var(--accent);
+}
+/* One signal, staggered by distance from the cover. */
+.wordmark .dislocation {
+  opacity: 0;
+}
+[data-imprint='lock'] .hairline {
+  animation: trace 475ms ease-out both;
+}
+@keyframes trace {
+  0% {
+    stroke-dasharray: 0 940;
+    opacity: 1;
+  }
+  47% {
+    stroke-dasharray: 940 0;
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dasharray: 940 0;
+    opacity: 0;
+  }
+}
+[data-imprint='lock'] .figure-id,
+[data-imprint='lock'] .archive-row .num {
+  animation: sync-mark 550ms 94ms both;
+}
+@keyframes sync-mark {
+  14% {
+    color: var(--accent);
+  }
+}
+[data-imprint='lock'] .editions .section-head::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(6px, 1vw, 18px);
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  pointer-events: none;
+  animation: sync-line 610ms 78ms cubic-bezier(0.22, 0.7, 0.22, 1) both;
+}
+@keyframes sync-line {
+  0% {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  }
+  52% {
+    clip-path: polygon(24% 0, 90% 0, 90% 10%, 24% 76%);
+  }
+  100% {
+    clip-path: polygon(100% 0, 100% 0, 100% 0, 100% 0);
+  }
+}
+[data-imprint='lock'] .home-index .echo {
+  animation: sync-echo 645ms 145ms cubic-bezier(0.2, 0.86, 0.3, 1);
+}
+@keyframes sync-echo {
+  25% {
+    transform: scaleY(0.72);
+    opacity: 0.88;
+  }
+}
+/* An incision through the same two halves as the plate, plus a narrow displaced scan. */
+[data-imprint='cut'] .upper,
+[data-imprint='strike'] .upper {
+  animation: rise-cut 310ms steps(2);
+}
+[data-imprint='cut'] .lower,
+[data-imprint='strike'] .lower {
+  animation: fall-cut 310ms steps(2);
+}
+@keyframes rise-cut {
+  0% {
+    transform: none;
+  }
+  32% {
+    transform: translate(58px, -22px);
+  }
+  68% {
+    transform: translate(7px, -4px);
+  }
+}
+@keyframes fall-cut {
+  0% {
+    transform: none;
+  }
+  32% {
+    transform: translate(-46px, 24px);
+  }
+  68% {
+    transform: translate(-5px, 4px);
+  }
+}
+[data-imprint='strike'] :is(.upper, .lower) {
+  animation-delay: 84ms;
+}
+[data-imprint='strike'] .dislocation {
+  animation: splice 170ms 110ms steps(1);
+}
+@keyframes splice {
+  0% {
+    opacity: 1;
+    clip-path: inset(23% 0 68%);
+    transform: translateX(-6%);
+  }
+  30% {
+    opacity: 1;
+    clip-path: inset(60% 0 27%);
+    transform: translateX(8%);
+  }
+  70% {
+    opacity: 1;
+    color: var(--accent);
+    clip-path: inset(42% 0 54%);
+    transform: translateX(-5%);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+[data-imprint='strike'] .editions .section-head::before {
+  animation: shear 235ms 166ms steps(1);
+}
+@keyframes shear {
+  0% {
+    background: var(--fg);
+    clip-path: polygon(0 0, 74% 0, 74% 50%, 82% 50%, 82% 65%, 18% 65%, 16% 100%, 0 100%);
+  }
+  27% {
+    clip-path: polygon(0 15%, 100% 0, 100% 36%, 60% 36%, 58% 75%, 28% 65%, 24% 100%, 0 100%);
+  }
+  57% {
+    clip-path: polygon(0 0, 9% 0, 9% 70%, 17% 70%, 18% 0, 100% 0, 100% 8%, 0 100%);
+  }
+  82% {
+    clip-path: polygon(0 0, 100% 0, 64% 28%, 63% 60%, 4% 100%);
+  }
+}
+[data-imprint='strike'] .figure-id,
+[data-imprint='strike'] .home-index .num {
+  animation: dropout 187ms var(--impact, 130ms) steps(1);
+}
+.editions .figure-id {
+  --impact: 195ms;
+}
+.home-index .num {
+  --impact: 238ms;
+}
+.home-index .archive-row:nth-of-type(2) .num {
+  --impact: 275ms;
+}
+.home-index .archive-row:nth-of-type(n + 3) .num {
+  --impact: 312ms;
+}
+@keyframes dropout {
+  0% {
+    background: var(--accent);
+    color: var(--bg);
+    clip-path: inset(0 0 28%);
+  }
+  34% {
+    color: var(--accent);
+    background: transparent;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%, 0 60%, 100% 60%, 100% 100%, 0 100%);
+  }
+  72% {
+    color: var(--bg);
+    background: var(--fg);
+    clip-path: inset(17% 0 0);
+  }
+}
 #hero-canvas,
 .lab canvas,
 .fault {
@@ -853,11 +1045,11 @@ html[data-mode='ai'] :is(.menu-panel.open, .command-overlay[open] .command-panel
 .article-header {
   margin: 60px 0 70px;
   position: relative;
-  padding-right: 23%;
+  padding-right: 32%;
 }
 .article-header .plate {
-  width: 21%;
-  max-width: 320px;
+  width: 28%;
+  max-width: 385px;
   position: absolute;
   top: 0;
   right: 0;
@@ -1142,7 +1334,7 @@ html[data-mode='ai'] :is(.menu-panel.open, .command-overlay[open] .command-panel
     font-size: clamp(28px, 7.6vw, 46px);
   }
   .article-header .plate {
-    width: 120px;
+    width: 145px;
     position: static;
     margin: 0 0 16px;
   }
@@ -1230,12 +1422,7 @@ html[data-mode='ai'] :is(.menu-panel.open, .command-overlay[open] .command-panel
 #hero-title {
   position: relative;
 }
-#hero-title .split-type {
-  clip-path: inset(0 0 100%);
-  background: var(--bg);
-}
-.title-noise,
-#hero-title .split-type {
+.title-noise {
   position: absolute;
   inset: 0;
   width: 100%;

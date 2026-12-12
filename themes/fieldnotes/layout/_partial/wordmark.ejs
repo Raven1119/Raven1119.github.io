@@ -1,17 +1,34 @@
+<% const id = 'raven-' + position; %>
 <svg class="wordmark" viewBox="0 0 912 200" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-  <g class="science-only">
-    <path d="M0 0H98C141 0 169 19 169 57C169 89 147 109 116 114L183 200H132L50 101H94C116 101 127 85 127 58C127 30 116 15 91 15H42V200H0Z"/>
-    <path d="M191 200 260 0H285L359 200H315L297 148H227L209 200ZM232 133H292L261 42Z"/>
-    <path d="M313 0H358L417 158L476 0H493L417 200H389Z"/>
-    <path d="M507 0H672V15H551V90H652V105H551V185H674V200H509Z"/>
-    <path d="M695 0H730L895 151V0H912V200H886L712 41V200H695Z"/>
+  <defs>
+    <g id="<%= id %>-science">
+      <path d="M0 200V0H101C142 0 166 19 166 56C166 88 144 108 109 111L172 200H130L56 99H96C117 99 130 84 130 56S117 12 96 12H36V200Z"/>
+      <path d="M183 200 263 0H285L365 200H327L309 154H215L197 200ZM220 142H304L262 35Z"/>
+      <path d="M309 0H347L414 168 480 0H494L414 200H389Z"/>
+      <path d="M510 0H674V12H546V92H645L630 104H546V188H674V200H510Z"/>
+      <path d="M696 200V0H723L898 157V0H912V200H888L710 40V200Z"/>
+    </g>
+    <g id="<%= id %>-ai">
+      <path d="M12 200 45 0H177L208 31 197 96 160 116 185 200H124L92 89H134L141 49H99L74 200Z"/>
+      <path d="M195 200 271 0H344L366 200H307L305 170H264L253 200ZM276 134H303L297 57Z"/>
+      <path d="M356 0H415L422 122 469 0H526L432 200H379Z"/>
+      <path d="M505 200 538 0H695L669 51H591L587 75H663L638 119H580L575 149H669L643 200Z"/>
+      <path d="M674 200 707 0H762L823 91 838 0H900L867 200H814L751 111 736 200Z"/>
+    </g>
+    <clipPath id="<%= id %>-a"><path d="M0 0H912V34L0 166Z"/></clipPath>
+    <clipPath id="<%= id %>-b"><path d="M0 166 912 34V200H0Z"/></clipPath>
+  </defs>
+  <% for (const [half,cut] of [['upper','a'],['lower','b']]) { %>
+  <g class="register <%= half %>">
+    <g clip-path="url(#<%= id %>-<%= cut %>)">
+      <use class="science-only" href="#<%= id %>-science"/>
+      <use class="ai-only" href="#<%= id %>-ai"/>
+    </g>
   </g>
-  <g class="ai-only">
-    <path d="M35 0H190L215 29L204 92L163 115L182 200H121L88 94H135L142 52H95L69 200H0Z"/>
-    <path d="M192 200 266 0H351L378 200H307L305 165H273L261 200ZM285 116H302L299 54Z"/>
-    <path d="M359 0H439L438 120L488 0H565L461 200H386Z"/>
-    <path d="M568 0H734L710 51H628L624 73H704L683 119H616L611 148H710L686 200H533Z"/>
-    <path d="M738 0H800L836 93L852 0H912L877 200H814L779 106L762 200H703Z"/>
-    <path d="M0 151 290 80 0 165ZM235 158 477 106 230 167ZM517 130 916 34 916 54Z" fill="#050505"/>
-  </g>
+  <% } %>
+  <use class="fused science-only" href="#<%= id %>-science"/>
+  <% if (position==='cover') { %>
+    <use class="dislocation" href="#<%= id %>-ai"/>
+  <% } %>
+  <path class="hairline" d="M0 166L912 34" stroke="currentColor" stroke-width="2"/>
 </svg>

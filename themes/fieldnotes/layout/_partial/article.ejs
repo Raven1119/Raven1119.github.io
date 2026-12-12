@@ -1,12 +1,13 @@
 <% const contents = toc(entry.content,{list_number:false});
+const edition = site.data.editions[post.slug];
 const isEn = Boolean(entry.translation_of);
 const body = entry.content.replace(/<!-- note-figure:([a-z0-9-]+) -->/g, (_, name) => partial('_partial/figures/' + name,{isEn}));
 const articleLinks = [...post.categories.toArray(), ...post.tags.toArray()];
 %><article class="article-shell shell">
   <a class="back-button" href="<%= url_for('/archives/') %>">← <%- tr('返回索引','Back to index') %></a>
   <header class="article-header">
-    <%- partial("_partial/plate",{slug: post.slug}) %>
-    <div class="kicker">NOTE // <%= post.feature_label || 'FIELD NOTES' %> / <time datetime="<%= date_xml(post.date) %>"><%= date(post.date,'YYYY.MM.DD') %></time></div>
+    <%- partial("_partial/plate",{slug: post.slug, size:"article"}) %>
+    <div class="kicker"><%= edition ? "PLATE " + edition.number : "NOTE" %> // <%= post.feature_label || 'FIELD NOTES' %> / <time datetime="<%= date_xml(post.date) %>"><%= date(post.date,'YYYY.MM.DD') %></time></div>
     <h1><%= entry.title %></h1>
     <% if (entry.summary) { %><p class="article-subtitle"><%= entry.summary %></p><% } %>
   </header>

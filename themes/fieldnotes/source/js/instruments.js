@@ -9,6 +9,19 @@
   const state = document.getElementById('regime');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ai = () => root.dataset.mode === 'ai';
+  const paper = hero.closest('main');
+  const wordmark = hero.querySelector('.wordmark');
+  let signalTimer;
+  // One physical event drives all the ink. Repeated cuts restart the sequence.
+  function transmit(effect) {
+    clearTimeout(signalTimer);
+    const replay = paper.dataset.imprint === effect;
+    delete paper.dataset.imprint;
+    if (!effect || motion.matches || document.hidden) return;
+    if (replay) void paper.offsetWidth;
+    paper.dataset.imprint = effect;
+    signalTimer = setTimeout(() => delete paper.dataset.imprint, 960);
+  }
   const origin = -0.52;
   const tau = Math.PI * 2;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -95,8 +108,15 @@
       error = Math.max(error, Math.abs(p.x));
     }
     const r = Math.min(1, Math.hypot(re, im));
-    if (!locked && error === 0) pulse = now;
+    if (!locked && error === 0) {
+      pulse = now;
+      transmit('lock');
+    }
     locked = error === 0;
+    // The width of the cut follows the actual maximum phase error, in SVG units.
+    const gap = Math.min(1.65, error).toFixed(2) + 'px';
+    if (wordmark.style.getPropertyValue('--gap') !== gap) wordmark.style.setProperty('--gap', gap);
+    hero.classList.toggle('coupled', locked);
     const signal = now - pulse < 260 && !motion.matches;
     hero.classList.toggle('pulse', signal);
     if (!motion.matches) phase -= dt * 0.38;
@@ -396,30 +416,11 @@
     }
     slashFrame = requestAnimationFrame(renderCut);
   }
-  // Only the torn horizontal bands of the lettering move. The masthead stays anchored.
-  function splitType() {
-    const letters = hero.querySelector('#hero-title .wordmark');
-    const strip = letters.cloneNode(true);
-    strip.classList.add('split-type');
-    letters.after(strip);
-    strip
-      .animate(
-        [
-          { clipPath: 'inset(24% 0 68%)', transform: 'translateX(-4%)' },
-          { clipPath: 'inset(67% 0 17%)', transform: 'translateX(8%)' },
-          { clipPath: 'inset(45% 0 51%)', transform: 'translateX(-6%)' },
-          { clipPath: 'inset(32% 0 68%)', transform: 'none' }
-        ],
-        { delay: 95, duration: 148, easing: 'steps(1)', fill: 'forwards' }
-      )
-      .finished.then(() => strip.remove());
-  }
   function stopCut() {
     cancelAnimationFrame(slashFrame);
     slashFrame = 0;
     strike = entrance = -Infinity;
     if (overlay.width > 0) overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
-    hero.querySelector('.split-type')?.remove();
   }
   function trigger(e, tear) {
     if (!ai() || motion.matches || !image.naturalWidth) return;
@@ -430,7 +431,7 @@
       strike = now;
       originY = y;
       fault.dataset.fractures = String(Number(fault.dataset.fractures || 0) + 1);
-      splitType();
+      transmit('strike');
     } else {
       if (now - strike < 650 || now - entrance < 350) return;
       entrance = now;
@@ -463,14 +464,18 @@
     pointer = null;
     last = undefined;
     pulse = -Infinity;
-    hero.classList.remove('pulse');
+    hero.classList.remove('pulse', 'coupled');
+    transmit();
     stopCut();
     wake();
   }
-  document.addEventListener('modechange', resetView);
+  document.addEventListener('modechange', () => {
+    resetView();
+    if (ai() && visible) transmit('cut');
+  });
   motion.addEventListener('change', resetView);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopCut();
+    if (document.hidden) resetView();
     else wake();
   });
   document.fonts.ready.then(wake);
