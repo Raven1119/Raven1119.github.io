@@ -36,7 +36,7 @@ npm run new -- "第一篇研究手记"
 
 用 `npx hexo new draft "标题"` 创建草稿。`npm run dev -- --draft` 可以预览草稿，用 `npx hexo publish "标题"` 将它转为正式文章。
 
-首页的 SCIENCE 模式用临界阻尼同步 14 路信号，AI 模式显示 64 点基二 FFT 的六级复数中间结果。首页专题与锁相文章共用的数值积分代码位于 `themes/fieldnotes/source/js/phase.js`。文章里的常失谐模型和首页首屏的临界阻尼模型各自独立。锁相文章的中英文文件均须保留 `lab: true` 和 `<!-- note-figure:phase -->`。文章边注使用 `margin` 和 `margin_label`。
+首页的 SCIENCE 模式用临界阻尼同步 14 路正弦信号。AI 模式从同一组初相位出发，对每路信号做 64 点 FFT，将第 2 频点的复系数经四层非线性映射投影成点云。指针或方向键可选中采样点，查看投影坐标。首页专题与锁相文章共用的数值积分代码位于 `themes/fieldnotes/source/js/phase.js`。文章里的常失谐模型和首页首屏的临界阻尼模型各自独立。锁相文章的中英文文件均须保留 `lab: true` 和 `<!-- note-figure:phase -->`。文章边注使用 `margin` 和 `margin_label`。
 
 三篇项目手记在正文中用 `<!-- note-figure:lumina -->` 这样的标记嵌入交互图。标记名对应 `themes/fieldnotes/layout/_partial/figures/` 下的 `lumina.ejs`、`acrospire.ejs` 和 `relic.ejs`。构建时模板会插入完整的静态图文，浏览器脚本负责切换展示状态。
 

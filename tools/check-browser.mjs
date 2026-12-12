@@ -121,6 +121,9 @@ try {
           '.site-header',
           '#hero-title',
           '.meter',
+          '.plate-label > div',
+          '#metric',
+          '#vector',
           '#hero-canvas',
           '.rail',
           '.featured-copy',
@@ -140,6 +143,15 @@ try {
     await page.evaluate(() => window.scrollTo(0, 0));
     await capture(page, device + '-ai');
     await chart.focus();
+    await chart.press('ArrowRight');
+    await page.waitForFunction(() => !!document.querySelector('#hero-canvas').dataset.selection);
+    const [channel, sample] = (await chart.getAttribute('data-selection')).split('/').map(Number);
+    assert.ok(channel > 0 && channel <= 14 && sample >= 0 && sample < 64);
+    await chart.press('ArrowDown');
+    await page.waitForFunction(
+      (index) => Number(document.querySelector('#hero-canvas').dataset.selection.split('/')[1]) === index,
+      sample + 1
+    );
     await chart.press('Enter');
     await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.fractures) > 0);
     if (await page.locator('#phase-canvas').count()) {

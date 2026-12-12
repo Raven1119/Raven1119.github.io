@@ -1,22 +1,27 @@
-<% const sequence = Array.from({ length: 23 }, (_, i) => i - 11); %>
-<svg viewBox="-50 -50 100 100" class="plate" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25">
+<% const {sin, cos, PI} = Math;
+const series = Array.from({length: 49}, (_,i) => i/24-1);
+const q = x => Math.round(x*10)/10;
+%><svg viewBox="-120 -58 240 116" class="plate" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">
 <% if (slug === 'phase-lock') { %>
-  <g transform="scale(.91) rotate(-35)">
-  <% for (const i of sequence) { %>
-    <ellipse cx="<%= i * 3 %>" cy="<%= 10 * Math.sin(i * .25) %>" rx="13" ry="<%= 28 - 9 * Math.cos(.34 * i) %>" transform="rotate(<%= i * -2 %> <%= i * 3 %> 0)"/>
+  <% for (const t of series) { %>
+    <ellipse cx="<%=q(t*90)%>" cy="<%=q(16*sin(PI*t))%>" rx="<%=q(15+9*cos(PI*t))%>" ry="<%=q(34+13*cos(t*2*PI))%>" transform="rotate(<%=q(t*32)%> <%=q(t*90)%> <%=q(16*sin(PI*t))%>)"/>
   <% } %>
-  </g>
 <% } else if (slug === 'relic-intro') { %>
-  <% for (const i of sequence) { %>
-    <ellipse rx="19" ry="43" transform="rotate(<%= i * 180 / 23 %>)"/>
+  <% for (const t of series) { const a=q(t*53), b=q(34*cos(PI*t)); %>
+    <path d="M-114 <%=a%> C-43 <%=b%> -54 <%=-a%> 0 <%=q(5*t)%>S43 <%=-b%> 114 <%=-a%>"/>
+    <ellipse cx="<%=q(74*t)%>" cy="0" rx="<%=q(37-14*t*t)%>" ry="<%=q(53-21*t*t)%>" transform="rotate(<%=q(t*65)%> <%=q(74*t)%> 0)" opacity=".57"/>
   <% } %>
 <% } else if (slug === 'acrospire-intro') { %>
-  <% for (const i of sequence) { %>
-    <path d="M-42 0 0-21 42 0 0 21Z" transform="translate(0 <%= i * 2.2 %>) skewX(<%= i * 2.9 %>)"/>
+  <% for (const t of series) { const u=q(22*t), v=q(22*sin(PI*t)); %>
+    <path d="M-108 <%=u+15%>l56 -40 28 <%=v+34%> 62 <%=-42-v%> 71 29 -56 38 -57 <%=-v-30%> -45 <%=v+35%>Z"/>
+  <% } %>
+<% } else if (slug === 'lumina-2-intro') { %>
+  <% for (const t of series) {const a=q(t*51), b=q(47*sin(PI*t));%>
+    <path d="M0 <%=b%>C-62 <%=-a%> -87 <%=a*2%> -112 0 C-78 <%=a%> -62 <%=b%> 0 <%=-b%> C62 <%=a%> 87 <%=-a*2%> 112 0 C78 <%=-a%> 62 <%=-b%> 0 <%=b%>Z"/>
   <% } %>
 <% } else { %>
-  <% for (const i of sequence) { %>
-    <rect x="-30" y="-30" width="60" height="60" transform="rotate(<%= i * 4 %>) scale(<%= .75 + i * .026 %>)"/>
+  <% for (const t of series) { %>
+    <rect x="-34" y="-34" width="68" height="68" transform="translate(<%=q(t*60)%> 0) rotate(<%=q(65*t)%>)"/>
   <% } %>
 <% } %>
 </svg>

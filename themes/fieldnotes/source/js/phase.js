@@ -95,19 +95,24 @@
       c.beginPath();
       c.rect(left, top, span, bot - top);
       c.clip();
-      for (let j = 0; j <= 32; j++) {
-        let p = -pi + (j * tau) / 32;
+      // Both periods of the displayed domain have initial conditions.
+      const traces = w < 450 ? 64 : 100;
+      for (let j = 0; j <= traces; j++) {
+        let p = -pi + (2 * j * tau) / traces;
+        const weight = 0.5 + 0.5 * Math.cos((4 * pi * j) / traces);
         c.beginPath();
         c.moveTo(left, y(p));
         for (let i = 1; i <= 240; i++) {
           p = step(p, detune, 1, 1 / 40);
           const offset =
-            pulse && dark && !motion.matches && i > 115 ? (Math.sign(j - 16) * 14 * (until - now)) / 390 : 0;
+            pulse && dark && !motion.matches && i > 115
+              ? (Math.sign(j - traces / 2) * 14 * (until - now)) / 390
+              : 0;
           c.lineTo(left + (span * i) / 240 + offset, y(p));
         }
         c.strokeStyle = dark && pulse && j % 7 === 0 ? '#ff2222' : fg;
-        c.globalAlpha = j === 16 ? 1 : 0.24 + (0.6 * j) / 32;
-        c.lineWidth = j === 16 ? 2 : 1;
+        c.globalAlpha = j % (traces / 4) === 0 ? 1 : 0.22 + 0.57 * weight;
+        c.lineWidth = j % (traces / 4) === 0 ? 1.8 : 0.88;
         c.stroke();
       }
       c.restore();

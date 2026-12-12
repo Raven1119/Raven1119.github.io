@@ -1,0 +1,26 @@
+<svg class="etching" viewBox="0 0 460 124" fill="none" stroke="currentColor" aria-hidden="true">
+  <g id="engraving">
+    <g id="rose" stroke-width=".84" class="science-only">
+      <path d="M0 62H454M0 58L5 62 0 66M450 57L458 62 450 67Z"/>
+      <g transform="translate(218 62)">
+      <g class="petals">
+      <%for(let i=0;i<26;i++){%>
+      <ellipse rx="48" ry="18" transform="rotate(<%=i*180/26%>)"/>
+      <%}%>
+      </g><circle r="12"/><circle r="54"/>
+      <path d="M0-62V-49M0 62V49"/>
+      <%for(let i=0;i<24;i++){%>
+      <path d="M54 0H57" transform="rotate(<%=i*15%>)"/>
+      <%}%>
+      </g>
+      <%for(let i=-5;i<=5;i++){%>
+      <path d="M8 62Q156 <%=62+i*3%> 160 62 Q200 <%=62-i*7%> 218 62T275 62Q290 <%=62+i*3%> 447 62"/>
+      <%}%>
+    </g>
+    <g id="fold" stroke-width=".8" class="ai-only">
+       <% for(let i=-17;i<=17;i++){ const t=i/17, a=Math.cos(2.7*t); %>
+        <path d="M0 62L<%=170+112*t%> <%=62+49*t%> Q<%=200+180*a%> <%=62+75*a%> 454 62M455 62L<%=330-70*a%> <%=62-41*t%> Q<%=260+130*t%> <%=62-68*a%> 0 62"/>
+       <% } %>
+    </g>
+  </g>
+</svg>

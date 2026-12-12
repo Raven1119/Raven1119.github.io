@@ -4,24 +4,32 @@ const translated = featured && note_english(featured);
 const count = String(posts.length).padStart(2,'0');
 %><section class="hero shell" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark') %></h1>
-    <p class="masthead"><span lang="zh-CN">独立研究档案</span><i></i><span>Independent Research Archive</span></p>
+    <%- partial('_partial/ornament') %>
+    <div class="title-block">
+      <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark') %></h1>
+      <p class="masthead"><span lang="zh-CN">独立研究档案</span><i></i><span>Independent Research Archive</span></p>
+    </div>
+    <svg class="etching" viewBox="0 0 460 124" fill="none" stroke="currentColor" aria-hidden="true"><use href="#rose" class="science-only"/><use href="#fold" class="ai-only"/></svg>
   </div>
   <div class="hero-canvas-wrap">
     <canvas id="hero-canvas" tabindex="0" aria-label="十四路正弦波的相位同步 / Phase synchronization of fourteen sinusoids"></canvas>
-    <div class="frames" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>
-  <div class="meter">
+  <div class="rail">
     <div class="plate-label">
-      <span class="figure-id">FIG. 01</span>
-      <span class="science-only">Phase Lock</span><span class="ai-only">Radix-2 FFT</span>
-      <span id="regime">—</span>
+      <span class="figure-id cipher">FIG. 01</span>
+      <div><span class="science-only">Phase Lock</span><span class="ai-only">Sine Map</span></div>
+      <small class="science-only"><%- tr('同轴锁相',' ') %></small><small class="ai-only"><%- tr('正弦映射',' ') %></small>
     </div>
-    <canvas id="vector" aria-hidden="true"></canvas>
-    <div class="rail">
-      <span><span class="science-only">R [N = 14]</span><span class="ai-only">Peak |X| / N</span></span>
-      <span class="reading" id="meter-value">—</span>
+    <div class="parameters">
+      <span class="science-only">N = 14</span><span class="ai-only">14 × 64</span>
       <span id="metric"></span>
+    </div>
+    <div class="meter">
+      <canvas id="vector" aria-hidden="true"></canvas>
+      <div>
+        <div class="legend"><span class="science-only">Coherence</span><span class="ai-only">Peak |X| / N</span><span id="regime">—</span></div>
+        <span class="reading" id="meter-value">—</span>
+      </div>
     </div>
   </div>
 </section>
@@ -34,6 +42,7 @@ const count = String(posts.length).padStart(2,'0');
     <div class="phase-wrap"><canvas id="phase-canvas" tabindex="0" aria-label="相位轨迹随失谐量的变化 / Phase trajectories under detuning"></canvas></div>
     <% } %>
     <div class="featured-copy">
+      <div class="kicker"><%= featured.feature_label || 'ESSAY' %></div>
       <h2><a href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr(featured.title, translated?.title || featured.title_en) %></a></h2>
       <p><%- tr(featured.summary || truncate(strip_html(featured.excerpt || featured.content),{length:110}), translated?.summary || featured.summary_en) %></p>
       <a class="read-action" href="<%= url_for(featured.path) %>" <% if (translated) { %>data-en-url="<%= url_for(translated.path) %>"<% } %>><%- tr('阅读全文','Read essay') %> <span>↗</span></a>

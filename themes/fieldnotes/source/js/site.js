@@ -53,7 +53,7 @@
       canvas.setAttribute(
         'aria-label',
         mode === 'ai'
-          ? '64 点快速傅里叶变换。方向键选择节点，回车分离。64-point FFT. Arrow keys select nodes, Enter splits the graph.'
+          ? '十四路正弦信号的非线性映射。方向键选择采样点，回车扰动。Nonlinear map of fourteen sinusoids. Arrow keys select samples, Enter perturbs the map.'
           : '十四路模拟信号。移入或按回车以同步，点击扰动。Hover or press Enter to lock. Click to detune.'
       );
     document.dispatchEvent(new Event('modechange'));
