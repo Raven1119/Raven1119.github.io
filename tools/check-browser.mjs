@@ -117,6 +117,18 @@ try {
       assert.equal(await page.locator('main').getAttribute('data-imprint'), 'lock');
       assert.ok(await page.locator('#hero-title .fused').isVisible());
       assert.ok(
+        await page.locator('.optics use').evaluateAll((rings) => {
+          const bounds = rings.map((ring) => ring.getBoundingClientRect());
+          return (
+            bounds.length === 3 &&
+            bounds.every(
+              (r) => r.width > 0 && r.x === bounds[0].x && r.y === bounds[0].y && r.width === bounds[0].width
+            )
+          );
+        }),
+        'The three rings must register when the phase locks'
+      );
+      assert.ok(
         await chart.evaluate((el) => {
           const now = Date.now();
           return [now, now - 1000].some((t) => new Date(t).toTimeString().slice(0, 8) === el.dataset.time);
@@ -166,6 +178,11 @@ try {
     await page.mouse.move(2, 2);
     await page.evaluate(() => window.scrollTo(0, 0));
     await fault.locator('img').evaluate((img) => img.decode());
+    await page.waitForFunction(() => {
+      const plate = document.getElementById('incision');
+      const [x, y] = plate.height > plate.width ? [0.6476, 0.66] : [0.76, 0.2];
+      return plate.getContext('2d').getImageData(plate.width * x, plate.width * y, 1, 1).data[3] === 255;
+    });
     await capture(page, device + '-ai');
     await fault.press('Enter');
     await page.waitForFunction(() => Number(document.querySelector('.fault').dataset.fractures) > 0);

@@ -23,6 +23,7 @@
     signalTimer = setTimeout(() => delete paper.dataset.imprint, 960);
   }
   // Reuse the same projected disc for the wave, its dial and the cut through the N.
+  const optics = hero.querySelector('.optics');
   const counterprint = document.getElementById('counterprint');
   let mask;
   function register() {
@@ -113,6 +114,24 @@
     c.beginPath();
     c.arc(0, 0, r, 0, tau);
     c.fillStyle = ink;
+    // Two opposed reflections on the turned face.
+    if (c.createConicGradient) {
+      const satin = c.createConicGradient(-1.92, 0, 0);
+      for (const half of [0, 0.5]) {
+        for (const [t, shade] of [
+          [0, ink],
+          [0.095, ink],
+          [0.158, '#12161b'],
+          [0.204, '#282d33'],
+          [0.237, '#191d22'],
+          [0.36, ink],
+          [0.5, ink]
+        ]) {
+          satin.addColorStop(t + half, shade);
+        }
+      }
+      c.fillStyle = satin;
+    }
     c.fill();
     // Turned lines stay on the static dial layer, clear of both scales.
     c.beginPath();
@@ -152,6 +171,9 @@
       r = w * 0.46;
     const time = clockAngles(date);
     const spread = clamp(error / 1.04, 0, 1);
+    // Keep the plates fixed in free drift, then register with the hands.
+    const offset = spread.toFixed(3);
+    if (optics.style.getPropertyValue('--spread') !== offset) optics.style.setProperty('--spread', offset);
     const focus = (1 - spread) ** 3;
     c.translate(w / 2, w / 2);
     // Choose a winding only in free drift. Crossing twelve during a lock
@@ -413,6 +435,68 @@
     wake();
   });
 
+  function grainSource(seed) {
+    return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  }
+  // A stationary screen over both the letterforms and the moving plate.
+  // Only resize or revealing the plate requires a new impression.
+  const incision = document.getElementById('incision');
+  function etch() {
+    const f = fit(incision);
+    if (!f) return;
+    const { c, w, h } = f;
+    const portrait = h > w;
+    c.save();
+    c.scale(w / 1000, w / 1000);
+    if (portrait) {
+      c.beginPath();
+      c.rect(0, 0, 1000, 273);
+      c.rect(0, 365, 1000, 675);
+      c.clip();
+      c.transform(0, 1, 1, 0, 0, 0);
+    }
+    const end = portrait ? 1040 : 1000;
+    const at = portrait ? (x) => 80 + 0.86 * x : (x) => 48 + 0.2 * x;
+    const edge = (x) => (4.7 + 0.01 * x) * (portrait ? 1.75 : 1.12);
+    c.fillStyle = '#050505';
+    c.beginPath();
+    for (const [x, sign] of [
+      [0, -1],
+      [end, -1],
+      [end, 1],
+      [0, 1]
+    ])
+      c.lineTo(x, at(x) + sign * edge(x));
+    c.fill();
+
+    // Stagger halftone rows along the two edges, then chip the ink.
+    const cell = portrait ? 5.3 : 2.55;
+    c.beginPath();
+    for (let x = 0, k = 0; x < end; x += cell, k++) {
+      for (let i = -15; i < 15; i++) {
+        const d = (i + (k % 2) * 0.5) * cell;
+        const t = Math.abs(d) - edge(x);
+        const size = (1 + 0.33 * Math.cos(x * 0.017)) * (1 - t / (cell * 12));
+        if (t < 0 || size < 0.15) continue;
+        const r = cell * size * 0.39;
+        const y = at(x) + d;
+        c.moveTo(x + r, y);
+        c.arc(x, y, r, 0, tau);
+      }
+    }
+    c.fill();
+    const random = grainSource(54);
+    for (let i = 0; i < (portrait ? 2400 : 5800); i++) {
+      const x = random() * end;
+      const side = random() > 0.5 ? 1 : -1;
+      const grain = (0.35 + random() ** 3 * 1.55) * (portrait ? 2 : 1);
+      const distance = random() ** 3 * (12 + 44 * Math.sin(x * 0.011) ** 2);
+      c.fillRect(x, at(x) + side * (edge(x) + distance), grain + (i % 125 === 0 ? 13 : 0), grain);
+    }
+    c.restore();
+  }
+  new ResizeObserver(etch).observe(incision);
+
   const fault = hero.querySelector('.fault');
   const image = fault.querySelector('img');
   const overlay = document.getElementById('claws');
@@ -438,8 +522,7 @@
     const c = plate.getContext('2d');
     c.translate(size / 2, size / 2);
     c.scale(size / 2, size / 2);
-    let seed = 51;
-    const noise = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const noise = grainSource(51);
     c.fillStyle = ink;
     for (let i = 0; i < 3; i++) {
       c.rotate(tau / 3);

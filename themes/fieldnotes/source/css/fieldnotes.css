@@ -205,7 +205,7 @@ canvas {
   display: block;
   width: 100%;
 }
-/* Both drawings break on the same diagonal. Only the ink, never its box, moves. */
+/* Separate the two impressions without moving the wordmark box. */
 .wordmark .hairline {
   opacity: 0;
 }
@@ -423,7 +423,8 @@ html[data-mode='science'] :is(.coupled, .brand, .colophon) .register,
 }
 .hero-copy {
   position: absolute;
-  top: 4.45cqw;
+  --title-y: 4.45cqw;
+  top: var(--title-y);
   left: var(--edge);
   width: 61.75cqw;
   z-index: 2;
@@ -431,6 +432,58 @@ html[data-mode='science'] :is(.coupled, .brand, .colophon) .register,
 }
 #hero-title .science-only {
   fill: url(#counterprint);
+}
+/* The optical plates share the dial's 380-unit projection. */
+.exposure {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(black 88%, transparent 94%);
+}
+.optics {
+  --spread: 1;
+  position: absolute;
+  top: var(--disc-y);
+  left: var(--disc-x);
+  width: var(--diameter);
+  height: var(--diameter);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+.optics :is(.near, .far) {
+  transform-origin: center;
+  transform: translate(calc(16px * var(--offset)), calc(14px * var(--offset)))
+    scale(calc(1 + 0.15 * var(--offset)));
+}
+.optics .near {
+  --offset: var(--spread);
+}
+.optics .far {
+  --offset: calc(-1 * var(--spread));
+}
+/* Crop only the ink. Leave the title box and the caption in register. */
+html[data-mode='ai'] #hero-title {
+  clip-path: inset(-15cqw -50cqw -0.52cqw -15cqw);
+}
+html[data-mode='ai'] #hero-title .wordmark {
+  overflow: visible;
+  transform-origin: top left;
+  transform: translate(calc(-2cqw - var(--edge)), calc(-1.6cqw - var(--title-y)))
+    scale(calc(80 / 61.75), calc(18.6 * 4.56 / 61.75));
+}
+/* y = 4.8 + .2x in cover units, projected into the lettering. */
+html[data-mode='ai'] #hero-title .upper > g {
+  clip-path: polygon(0 0, 100% 0, 100% 118.28%, 0 32.26%);
+}
+html[data-mode='ai'] #hero-title .lower > g {
+  clip-path: polygon(0 32.26%, 100% 118.28%, 100% 120%, 0 120%);
+}
+#incision {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  z-index: 3;
 }
 #regime {
   min-width: 8.6ch;
@@ -699,7 +752,13 @@ html[data-mode='ai'] .slip-print span {
 }
 @media (min-width: 761px) and (max-width: 1120px) {
   .hero-copy {
-    top: 3.78cqw;
+    --title-y: 3.78cqw;
+  }
+  .exposure {
+    mask-image:
+      linear-gradient(black 88%, transparent 94%),
+      radial-gradient(ellipse 25% 10% at 19% 45%, transparent 60%, black);
+    mask-composite: intersect;
   }
 }
 @media (min-width: 761px) {
@@ -1295,6 +1354,28 @@ html[data-mode='ai'] :is(.menu-panel.open, .command-overlay[open] .command-panel
     width: calc(100% - 2 * var(--edge));
     top: 6.6cqw;
   }
+  .exposure {
+    mask-image:
+      linear-gradient(black 88%, transparent 94%),
+      radial-gradient(ellipse 49% 30% at 16% 41%, transparent 58%, black);
+    mask-composite: intersect;
+  }
+  .optics > g {
+    transform: rotate(-54deg) translate(-290px, 36px);
+  }
+  /* Portrait cut: x = 8 + .86y. */
+  html[data-mode='ai'] #hero-title {
+    clip-path: inset(-15cqw -10cqw -2cqw -10cqw);
+  }
+  html[data-mode='ai'] #hero-title .wordmark {
+    transform: translate(-7cqw, -8cqw) scale(calc(104 / 90), calc(27.4 * 4.56 / 90));
+  }
+  html[data-mode='ai'] #hero-title .upper > g {
+    clip-path: polygon(8.46% 0, 100% 0, 100% 100%, 31.12% 100%);
+  }
+  html[data-mode='ai'] #hero-title .lower > g {
+    clip-path: polygon(0 0, 8.46% 0, 31.12% 100%, 0 100%);
+  }
   .masthead {
     gap: 2.4cqw;
     margin-top: 3.1cqw;
@@ -1707,7 +1788,7 @@ html:lang(en) .menu-panel a[data-nav-zh] small {
   pointer-events: none;
   background: var(--stock) center center / 100% 100% no-repeat;
   mix-blend-mode: var(--overprint);
-  opacity: 0.44;
+  opacity: 0.28;
   mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 96%);
 }
 html[data-mode='ai'] .cover-art::before {
@@ -1823,7 +1904,7 @@ main:has(.intaglio) + .footer {
   .cover-art::before {
     background-size: 135% 100%;
     background-position: 0% 50%;
-    opacity: 0.43;
+    opacity: 0.31;
   }
   #about-overlay .impression {
     width: calc(100% + 36px);

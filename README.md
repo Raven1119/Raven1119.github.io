@@ -40,7 +40,7 @@ npm run new -- "第一篇研究手记"
 
 三篇项目手记在正文中用 `<!-- note-figure:lumina -->` 这样的标记嵌入交互图。标记名对应 `themes/fieldnotes/layout/_partial/figures/` 下的 `lumina.ejs`、`acrospire.ejs` 和 `relic.ejs`。构建时模板会插入完整的静态图文，浏览器脚本负责切换展示状态。
 
-运行 `node tools/render-plates.mjs` 可用 Playwright Chromium 重新生成 AI 封面 `source/images/fault.webp`。字标的切缝宽度跟随最大相位误差。锁相和撕裂事件用首页的 `data-imprint` 连接字标、编号与分隔线。
+运行 `node tools/render-plates.mjs` 可用 Playwright Chromium 重新生成 AI 封面 `source/images/fault.webp`。SCIENCE 字标的切缝宽度跟随最大相位误差，银色弧面与指针共用收敛系数。AI 字标与红盘共用一条切线，调整桌面或手机端的角度时，需同步修改 `fieldnotes.css` 的字标裁切和 `instruments.js` 的网点绘制。锁相和撕裂事件用首页的 `data-imprint` 连接字标、编号与分隔线。
 
 顶栏、菜单、About 与页脚共用 `themes/fieldnotes/layout/_partial/mark.ejs` 的几何标记。首屏底纹和索引下方的两幅版画见[素材记录](docs/prints.md)。
 

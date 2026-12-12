@@ -31,10 +31,10 @@ try {
         const date = document.querySelector('.article-header time').textContent;
         document.documentElement.dataset.mode = mode;
         document.body.innerHTML =
-          '<header><span>Independent Research Archive</span><time></time></header><div class="folio"><div class="serial"></div></div><footer><h1></h1><p></p></footer>';
+          '<header><span>Independent Research Archive</span><time></time></header><div class="print-folio"><div class="serial"></div></div><footer><h1></h1><p></p></footer>';
         document.querySelector('header').prepend(type);
         document.querySelector('time').textContent = date;
-        document.querySelector('.folio').insertAdjacentHTML('beforeend', drawing);
+        document.querySelector('.print-folio').insertAdjacentHTML('beforeend', drawing);
         document.querySelector('.serial').textContent = number;
         document.querySelector('h1').textContent = note.zh;
         document.querySelector('p').textContent = note.en;
@@ -65,8 +65,8 @@ function printCSS() {
     'body{width:1200px;height:630px;margin:0;padding:0 56px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:94px 360px auto}',
     'header{display:flex;align-items:center;border-bottom:1px solid;gap:34px;font:500 16px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}',
     'header .wordmark{width:163px} time{margin-left:auto}',
-    '.folio{display:flex;align-items:center;justify-content:space-between;position:relative}',
-    '.folio .plate{width:837px;max-width:none}.folio .echo{opacity:1}',
+    '.print-folio{display:flex;align-items:center;justify-content:space-between;position:relative}',
+    '.print-folio .plate{width:837px;max-width:none}.print-folio .echo{opacity:1}',
     '.serial{font:475 170px/1 var(--sans);letter-spacing:-.074em;align-self:flex-start;margin:14px 0 0 -8px}',
     'html[data-mode="ai"] .serial{font-weight:810;letter-spacing:-.059em}',
     'html[data-mode="ai"] .plate .echo{stroke:var(--accent);stroke-width:1.85}',

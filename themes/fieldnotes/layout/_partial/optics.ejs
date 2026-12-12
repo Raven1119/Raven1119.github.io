@@ -1,0 +1,33 @@
+<div class="exposure" aria-hidden="true">
+  <svg class="optics" viewBox="-190 -190 380 380" fill="none">
+    <defs>
+      <radialGradient id="silver">
+        <stop stop-color="#354152" offset="77%" stop-opacity="0"/>
+        <stop stop-color="#354152" offset="90%" stop-opacity=".05"/>
+        <stop stop-color="#354152" offset="96%" stop-opacity=".16"/>
+        <stop stop-color="#354152" offset="99.3%" stop-opacity="0"/>
+        <stop stop-color="#354152" offset="100%" stop-opacity=".32"/>
+      </radialGradient>
+      <radialGradient id="rulings" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="327">
+        <stop stop-color="#354152" offset="52%" stop-opacity="0"/>
+        <stop stop-color="#354152" offset="72%" stop-opacity=".28"/>
+        <stop stop-color="#354152" offset="100%" stop-opacity="0"/>
+      </radialGradient>
+      <g id="annulus" stroke="#253140">
+        <circle r="213" fill="url(#silver)" fill-opacity=".74" stroke-opacity=".29" stroke-width=".8"/>
+        <circle r="212" stroke="white" stroke-width="1.1"/>
+        <circle r="280" stroke-opacity=".28" stroke-width=".68"/>
+      </g>
+    </defs>
+    <g transform="rotate(-32) translate(-350 24)">
+      <ellipse rx="690" ry="269" fill="url(#silver)" fill-opacity=".94" stroke="#526277" stroke-opacity=".55" stroke-width=".76"/>
+      <ellipse rx="689" ry="268" stroke="white" stroke-width="1.2"/>
+      <ellipse rx="658" ry="257" stroke="#536277" stroke-width=".72" stroke-opacity=".62"/>
+    </g>
+    <circle r="431" stroke="#26374a" stroke-opacity=".26" stroke-width=".7"/>
+    <path d="M32 -248 A250 250 0 0 1 248 -32 M-32 248 A250 250 0 0 1 -248 32" stroke="url(#rulings)" stroke-width="154" stroke-dasharray=".58 2.18"/>
+    <use href="#annulus"/>
+    <use href="#annulus" class="near"/>
+    <use href="#annulus" class="far"/>
+  </svg>
+</div>

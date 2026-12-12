@@ -12,6 +12,7 @@ const count = String(posts.length).padStart(2,'0');
   </div>
   <div class="cover-art">
     <div class="scope science-only">
+      <%- partial('_partial/optics') %>
       <canvas id="vector" aria-hidden="true"></canvas>
       <div class="meter">
         <div>
@@ -28,6 +29,7 @@ const count = String(posts.length).padStart(2,'0');
       <span class="timecode" aria-hidden="true"></span>
     </div>
     <canvas id="hands" aria-hidden="true"></canvas>
+    <canvas class="ai-only" id="incision" aria-hidden="true"></canvas>
     <canvas id="replay" aria-hidden="true"></canvas>
   </div>
   <% if (featured) { %>
