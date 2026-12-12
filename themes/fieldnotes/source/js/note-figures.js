@@ -38,7 +38,7 @@
       steps.forEach((item, i) => { item.hidden = i !== step; });
       next.disabled = step === steps.length - 1;
       reset.disabled = step === 0;
-      status.textContent = (step + 1) + ' / ' + steps.length + ' 步';
+      status.textContent = (step + 1) + ' / ' + steps.length + (document.documentElement.lang === 'en' ? ' steps' : ' 步');
       highlight(figure, steps[step]);
     }
 

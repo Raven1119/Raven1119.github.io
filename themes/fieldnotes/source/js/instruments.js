@@ -1,1312 +1,424 @@
 (() => {
   'use strict';
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const root = document.documentElement;
+  const hero = document.querySelector('.hero');
+  const canvas = document.getElementById('hero-canvas');
+  const vector = document.getElementById('vector');
+  const meter = document.getElementById('meter-value');
+  const metric = document.getElementById('metric');
+  const state = document.getElementById('regime');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let reduced = motion.matches;
-  motion.addEventListener('change', () => {
-    reduced = motion.matches;
+  const ai = () => root.dataset.mode === 'ai';
+  const tau = Math.PI * 2;
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const pad = (n) => String(n).padStart(2, '0');
+  const channels = Array.from({ length: 14 }, (_, i) => {
+    const home = (i - 6.5) * 0.189;
+    return { home, x: home, v: 0 };
   });
-
-  function observeCanvas(canvas, draw) {
-    let visible = false;
-    let pending = 0;
-    let settle;
-    function wake() {
-      if (visible && !document.hidden && !pending) pending = requestAnimationFrame(paint);
+  let pointer,
+    pinned = false,
+    locked = false,
+    phase = -0.52,
+    probe = 0.5;
+  let pulse = -Infinity,
+    rupture = -Infinity,
+    cut = 0.5,
+    flip = -Infinity;
+  let last,
+    frame,
+    visible = false;
+  function fit(el) {
+    const w = el.clientWidth,
+      h = el.clientHeight,
+      d = Math.min(2, devicePixelRatio);
+    if (!w || !h) return;
+    if (el.width !== Math.round(w * d)) el.width = Math.round(w * d);
+    if (el.height !== Math.round(h * d)) el.height = Math.round(h * d);
+    const c = el.getContext('2d');
+    c.setTransform(d, 0, 0, d, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.font = '500 ' + (w < 520 ? 9 : 11) + 'px "JetBrains Mono",monospace';
+    c.textBaseline = 'middle';
+    c.textAlign = 'left';
+    c.globalAlpha = 1;
+    return { c, w, h };
+  }
+  function line(c, x, y, X, Y, ink, width = 1) {
+    c.strokeStyle = ink;
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(X, Y);
+    c.stroke();
+  }
+  function phasors(re, im) {
+    const f = fit(vector);
+    if (!f) return;
+    const { c, w } = f,
+      r = w * 0.417;
+    c.translate(w / 2, w / 2);
+    c.strokeStyle = '#a4aab2';
+    c.beginPath();
+    c.arc(0, 0, r, 0, tau);
+    c.stroke();
+    for (let i = 0; i < 32; i++) {
+      const t = (i * tau) / 32;
+      const a = r + (i % 8 === 0 ? 5 : 2);
+      line(c, Math.cos(t) * r, Math.sin(t) * r, Math.cos(t) * a, Math.sin(t) * a, '#646d78', 0.85);
     }
-    function paint() {
-      pending = 0;
-      if (!visible || document.hidden) return;
-      draw();
-      if (!reduced) wake();
+    for (const p of channels) line(c, 0, 0, Math.cos(p.x) * r, -Math.sin(p.x) * r, '#89919b', 0.85);
+    line(c, 0, 0, re * r, -im * r, '#0b0e12', 2);
+    c.fillStyle = '#0b0e12';
+    c.fillRect(re * r - 2, -im * r - 2, 4, 4);
+  }
+  // Exact critically damped step for phase error about a piecewise constant target.
+  function waves(c, w, h, now, dt) {
+    const active = !!pointer || pinned;
+    const omega = active ? 7 : 3.5;
+    const decay = Math.exp(-omega * dt);
+    let re = 0,
+      im = 0,
+      error = 0;
+    for (const [i, p] of channels.entries()) {
+      const drift = motion.matches ? 0 : 0.067 * Math.sin(phase * 1.65 + i * 0.49);
+      const target = active ? 0 : p.home + drift,
+        d = p.x - target,
+        b = p.v + omega * d;
+      p.x = target + (d + b * dt) * decay;
+      p.v = (p.v - omega * b * dt) * decay;
+      if (motion.matches || Math.abs(p.x - target) + Math.abs(p.v) < 0.0004) {
+        p.x = target;
+        p.v = 0;
+      }
+      re += Math.cos(p.x) / channels.length;
+      im += Math.sin(p.x) / channels.length;
+      error = Math.max(error, Math.abs(p.x));
     }
-    function interact() {
-      wake();
-      if (reduced) {
-        clearTimeout(settle);
-        settle = setTimeout(wake, 1550);
+    const r = Math.min(1, Math.hypot(re, im));
+    if (!locked && error === 0) pulse = now;
+    locked = error === 0;
+    const signal = now - pulse < 260 && !motion.matches;
+    hero.classList.toggle('pulse', signal);
+    if (!motion.matches) phase = (phase - dt * 0.24) % tau;
+    canvas.dataset.sync = r.toFixed(7);
+    state.textContent = locked ? 'LOCKED' : active ? 'COUPLING' : 'DRIFT';
+    metric.textContent = 'max |φ| = ' + error.toFixed(3) + ' rad';
+    const value = (100 * r).toFixed(3);
+    if (meter.dataset.value !== value) {
+      meter.dataset.value = value;
+      meter.innerHTML = value + '<small>%</small>';
+    }
+    phasors(re, im);
+    const small = w < 600,
+      l = small ? 25 : 48,
+      span = w - l - 8,
+      y = h * 0.48,
+      a = h * 0.364;
+    const periods = small ? 1 : 2;
+    const ink = '#0b1016',
+      muted = '#55606b',
+      minor = '#b5bdc7';
+    c.fillStyle = muted;
+    for (const i of [-1, 0, 1]) {
+      const v = Math.round(y - a * i) + 0.5;
+      c.fillText(i === 1 ? '+1' : i === 0 ? ' 0' : '−1', 1, v);
+      line(c, l - 6, v, w - 4, v, i ? '#dce1e6' : '#929ba5', 1);
+    }
+    const ticks = periods * 80;
+    c.textAlign = 'center';
+    const labels = ['0', 'π/2', 'π', '3π/2', '2π', '5π/2', '3π', '7π/2', '4π'];
+    for (let i = 0; i <= ticks; i++) {
+      const x = Math.round(l + (span * i) / ticks) + 0.5;
+      const main = i % 20 === 0,
+        s = main ? 6 : i % 5 ? 1.8 : 3.5;
+      line(c, x, y - s, x, y + s, main ? muted : minor);
+      if (main) {
+        c.fillText(labels[i / 20], Math.min(x, w - 10), h - 14);
+        for (const k of [-1, 1]) line(c, x, y + k * a - 4, x, y + k * a + 4, '#939eab');
       }
     }
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      wake();
-    }).observe(canvas);
-    new ResizeObserver(wake).observe(canvas);
-    document.addEventListener('visibilitychange', wake);
-    document.addEventListener('modechange', wake);
-    motion.addEventListener('change', wake);
-    for (const event of ['click', 'keydown', 'pointerenter', 'pointermove', 'pointerleave']) {
-      canvas.addEventListener(event, interact, { passive: true });
+    for (let i = 0; i <= 40; i++) {
+      const v = y + a * (i / 20 - 1),
+        len = i % 5 ? 2 : 6;
+      line(c, l - len, v, l, v, minor);
+      line(c, w - 8, v, w - 8 + len, v, minor);
     }
-    document.fonts.ready.then(wake);
-  }
-  function fitCanvas(canvas) {
-    const r = canvas.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return null;
-    const dpr = Math.min(devicePixelRatio || 1, 2),
-      w = Math.round(r.width * dpr),
-      h = Math.round(r.height * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    const at = (u, p) => y - Math.sin(periods * tau * u + phase + p) * a;
+    // Once locked, only one curve is rasterised.
+    const samples = Math.ceil(span / 1.5);
+    for (let j = 0; j < (locked ? 1 : channels.length); j++) {
+      const p = channels[j],
+        emphasis = j === 6 || locked;
+      c.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        c.lineTo(l + span * u, at(u, p.x));
+      }
+      c.strokeStyle = signal && emphasis ? '#d31424' : ink;
+      c.globalAlpha = emphasis ? 1 : 0.19 + 0.73 * Math.pow(1 - Math.abs(j - 6.5) / 7, 1.2);
+      c.lineWidth = emphasis ? 2.05 : 1.15;
+      c.stroke();
     }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w: r.width, h: r.height, dpr };
+    c.globalAlpha = 1;
+    if (active) {
+      const q = pointer ? clamp((pointer.x - l) / span, 0, 1) : 0.5;
+      probe = motion.matches ? q : probe + (q - probe) * (1 - Math.exp(-14 * dt));
+      const x = l + span * probe,
+        v = at(probe, channels[6].x);
+      line(c, x, 26, x, h - 30, signal ? '#d31424' : '#596470', 0.8);
+      c.fillStyle = signal ? '#d31424' : ink;
+      c.fillRect(x - 3, v - 3, 6, 6);
+      c.fillText('A ' + ((y - v) / a).toFixed(3), clamp(x, 42, w - 42), 14);
+    }
+    return !motion.matches;
   }
 
-  /* A. One canvas, two physical worlds: phase coupling or topological severance. */
-  function startHero(canvas) {
-    const particles = [],
-      edges = [],
-      faces = [],
-      cloudPoints = [],
-      channels = [];
-    const pointer = { x: 0, y: 0, inside: false },
-      carrier = { x: 0, v: 0 },
-      probe = { x: 0.5, v: 0 };
-    let lastTime = performance.now(),
-      lastMetric = -Infinity,
-      syncLatched = false,
-      syncPulse = -Infinity,
-      injectionPulse = -Infinity,
-      keyboardLock = false;
-    let angle = -0.48,
-      lockedAngle = angle,
-      lastPointer = null,
-      fracture = null,
-      lastCut = 0,
-      fractureCount = 0;
-
-    function dot3(a, b) {
-      return a.x * b.x + a.y * b.y + a.z * b.z;
-    }
-    function cross3(a, b) {
-      return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
-    }
-    function normalize3(a) {
-      const l = Math.hypot(a.x, a.y, a.z) || 1;
-      return { x: a.x / l, y: a.y / l, z: a.z / l };
-    }
-    for (let i = 0; i < 14; i++) {
-      const home = clamp((i - 6.5) * 0.17 + Math.sin(i * 1.91) * 0.11, -1.35, 1.35);
-      channels.push({ home, x: home, v: 0, kick: (i % 2 ? -1 : 1) * (3.1 + (i % 5) * 0.24) });
-    }
-    const phi = (1 + Math.sqrt(5)) / 2,
-      inversePhi = 1 / phi;
-    for (const v of [
-      [1, 1, 1],
-      [1, 1, -1],
-      [1, -1, 1],
-      [1, -1, -1],
-      [-1, 1, 1],
-      [-1, 1, -1],
-      [-1, -1, 1],
-      [-1, -1, -1]
+  // Radix-2 decimation in time. Each column is the actual complex output of a stage.
+  let selectedStage = 3,
+    selectedNode = 16;
+  const n = 64,
+    depth = Math.log2(n);
+  const input = Array.from({ length: n }, (_, i) => {
+    const t = (tau * i) / n;
+    return Math.sin(5 * t) + 0.48 * Math.cos(13 * t) + 0.23 * Math.sin(21 * t);
+  });
+  const stages = [
+    input.map((_, i) => [
+      input[parseInt(i.toString(2).padStart(depth, '0').split('').reverse().join(''), 2)],
+      0
     ])
-      particles.push(normalize3({ x: v[0], y: v[1], z: v[2] }));
-    for (const s of [-1, 1])
-      for (const t of [-1, 1]) particles.push(normalize3({ x: 0, y: s * phi, z: t * inversePhi }));
-    for (const s of [-1, 1])
-      for (const t of [-1, 1]) {
-        particles.push(normalize3({ x: s * inversePhi, y: 0, z: t * phi }));
-        particles.push(normalize3({ x: s * phi, y: t * inversePhi, z: 0 }));
-      }
-    const faceMap = new Map();
-    for (let i = 0; i < particles.length - 2; i++)
-      for (let j = i + 1; j < particles.length - 1; j++)
-        for (let k = j + 1; k < particles.length; k++) {
-          const a = particles[i],
-            b = particles[j],
-            c = particles[k],
-            ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z },
-            ac = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
-          let normal = cross3(ab, ac);
-          if (Math.hypot(normal.x, normal.y, normal.z) < 1e-7) continue;
-          normal = normalize3(normal);
-          let offset = dot3(normal, a);
-          let distances = particles.map((p) => dot3(normal, p) - offset);
-          if (Math.max(...distances) > 1e-6) {
-            normal = { x: -normal.x, y: -normal.y, z: -normal.z };
-            offset = -offset;
-            distances = particles.map((p) => dot3(normal, p) - offset);
-          }
-          if (distances.some((d) => d > 1e-6)) continue;
-          const on = [];
-          distances.forEach((d, index) => {
-            if (Math.abs(d) < 1e-6) on.push(index);
-          });
-          if (on.length !== 5) continue;
-          const key = [normal.x, normal.y, normal.z, offset].map((n) => Math.round(n * 10000)).join(':');
-          if (!faceMap.has(key)) faceMap.set(key, { ids: on, normal });
-        }
-    let faceId = 0;
-    for (const data of faceMap.values()) {
-      const center = data.ids.reduce(
-        (a, index) => ({
-          x: a.x + particles[index].x / 5,
-          y: a.y + particles[index].y / 5,
-          z: a.z + particles[index].z / 5
-        }),
-        { x: 0, y: 0, z: 0 }
-      );
-      const normal =
-        dot3(data.normal, center) >= 0
-          ? data.normal
-          : { x: -data.normal.x, y: -data.normal.y, z: -data.normal.z };
-      const first = {
-          x: particles[data.ids[0]].x - center.x,
-          y: particles[data.ids[0]].y - center.y,
-          z: particles[data.ids[0]].z - center.z
-        },
-        u = normalize3(first),
-        v = normalize3(cross3(normal, u));
-      const ids = [...data.ids].sort((ia, ib) => {
-        const a = particles[ia],
-          b = particles[ib],
-          da = { x: a.x - center.x, y: a.y - center.y, z: a.z - center.z },
-          db = { x: b.x - center.x, y: b.y - center.y, z: b.z - center.z };
-        return Math.atan2(dot3(da, v), dot3(da, u)) - Math.atan2(dot3(db, v), dot3(db, u));
-      });
-      faces.push({ id: faceId++, vertices: ids, normal, center });
+  ];
+  for (let s = 1; s <= depth; s++) {
+    const prev = stages[s - 1],
+      half = 1 << (s - 1),
+      data = [];
+    for (let i = 0; i < n; i++) {
+      const k = i & ~half,
+        angle = (-Math.PI * (i % half)) / half;
+      const [ar, ai] = prev[k],
+        [br, bi] = prev[k + half],
+        sign = i & half ? -1 : 1;
+      data.push([
+        ar + sign * (br * Math.cos(angle) - bi * Math.sin(angle)),
+        ai + sign * (bi * Math.cos(angle) + br * Math.sin(angle))
+      ]);
     }
-    const edgeSet = new Set();
-    for (const face of faces)
-      for (let i = 0; i < face.vertices.length; i++) {
-        const a = face.vertices[i],
-          b = face.vertices[(i + 1) % face.vertices.length],
-          key = `${Math.min(a, b)}:${Math.max(a, b)}`;
-        if (!edgeSet.has(key)) {
-          edgeSet.add(key);
-          edges.push({ a, b });
-        }
-      }
-    const subdivisions = 9;
-    for (const face of faces)
-      for (let corner = 1; corner < face.vertices.length - 1; corner++) {
-        const a = particles[face.vertices[0]],
-          b = particles[face.vertices[corner]],
-          c = particles[face.vertices[corner + 1]];
-        for (let i = 0; i <= subdivisions; i++)
-          for (let j = 0; j <= subdivisions - i; j++) {
-            const u = i / subdivisions,
-              v = j / subdivisions,
-              w = 1 - u - v;
-            cloudPoints.push({
-              face: face.id,
-              x: a.x * w + b.x * u + c.x * v,
-              y: a.y * w + b.y * u + c.y * v,
-              z: a.z * w + b.z * u + c.z * v
-            });
-          }
-      }
-    canvas.dataset.particles = String(cloudPoints.length);
-    canvas.dataset.vertices = String(particles.length);
-    canvas.dataset.faces = String(faces.length);
-    canvas.dataset.edges = String(edges.length);
-
-    function localPoint(e) {
-      const r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
-    }
-    function spring(o, target, omega, zeta, dt) {
-      if (reduced) {
-        o.x = target;
-        o.v = 0;
-        return;
-      }
-      const d = o.x - target,
-        a = omega * zeta,
-        e = Math.exp(-a * dt);
-      if (Math.abs(zeta - 1) < 0.0001) {
-        const b = o.v + omega * d;
-        o.x = target + (d + b * dt) * e;
-        o.v = (o.v - omega * b * dt) * e;
-        return;
-      }
-      const q = omega * Math.sqrt(Math.abs(1 - zeta * zeta)),
-        b = (o.v + a * d) / q;
-      if (zeta < 1) {
-        const c = Math.cos(q * dt),
-          s = Math.sin(q * dt),
-          x = d * c + b * s;
-        o.x = target + e * x;
-        o.v = e * (q * (b * c - d * s) - a * x);
-      } else {
-        const c = Math.cosh(q * dt),
-          s = Math.sinh(q * dt),
-          x = d * c + b * s;
-        o.x = target + e * x;
-        o.v = e * (q * (b * s + d * c) - a * x);
-      }
-    }
-    function rotate3(p, view) {
-      const cy = Math.cos(view),
-        sy = Math.sin(view),
-        tilt = 0.18,
-        cx = Math.cos(tilt),
-        sx = Math.sin(tilt),
-        x = p.x * cy - p.z * sy,
-        z = p.x * sy + p.z * cy;
-      return { x, y: p.y * cx - z * sx, z: p.y * sx + z * cx };
-    }
-    function unrotate3(p, view) {
-      const cy = Math.cos(view),
-        sy = Math.sin(view),
-        tilt = 0.18,
-        cx = Math.cos(tilt),
-        sx = Math.sin(tilt);
-      const y = p.y * cx + p.z * sx,
-        z = -p.y * sx + p.z * cx;
-      return { x: p.x * cy + z * sy, y, z: -p.x * sy + z * cy };
-    }
-    function project3(p, view, w, h) {
-      const r = rotate3(p, view),
-        scale = Math.min(w, h) * 0.42,
-        perspective = 4.6 / (4.6 + r.z + 1.05);
-      return {
-        x: w * 0.5 + r.x * scale * perspective,
-        y: h * 0.49 + r.y * scale * perspective,
-        z: r.z,
-        s: perspective
-      };
-    }
-    function cut(x1, y1, x2, y2, energy = 1.18) {
-      const now = performance.now();
-      if (now - lastCut < 360) return;
-      const dx = x2 - x1,
-        dy = y2 - y1,
-        len = Math.hypot(dx, dy) || 1,
-        power = clamp(energy, 0.85, 1.8),
-        view = pointer.inside ? lockedAngle : angle;
-      const r = canvas.getBoundingClientRect(),
-        scale = Math.min(r.width, r.height) * 0.42;
-      const normal = normalize3(unrotate3({ x: -dy / len, y: dx / len, z: 0 }, view));
-      const tangent = normalize3(unrotate3({ x: dx / len, y: dy / len, z: 0 }, view));
-      const point = unrotate3(
-        {
-          x: ((x1 + x2) * 0.5 - r.width * 0.5) / scale,
-          y: ((y1 + y2) * 0.5 - r.height * 0.49) / scale,
-          z: 0
-        },
-        view
-      );
-      lastCut = now;
-      fracture = {
-        normal,
-        point,
-        tangent,
-        direction: { x: dx / len, y: dy / len },
-        offset: dot3(normal, point),
-        view,
-        start: now,
-        duration: reduced ? 100 : 460,
-        energy: power
-      };
-      canvas.dataset.fractures = String(++fractureCount);
-      canvas.dataset.peak = String(Math.round(power * 96)).padStart(3, '0');
-      canvas.dataset.cutAngle = ((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(3);
-    }
-    function cutAt(x, y) {
-      const r = canvas.getBoundingClientRect(),
-        reach = Math.max(r.width, r.height) * 0.9;
-      cut(x - reach * 0.64, y + reach * 0.38, x + reach * 0.64, y - reach * 0.38);
-    }
-    function detune() {
-      const now = performance.now();
-      injectionPulse = now;
-      syncPulse = -Infinity;
-      syncLatched = false;
-      channels.forEach((p, i) => {
-        p.v += p.kick * 1.15;
-        p.x += p.home * 0.18 + Math.sin(i * 2.17) * 0.08;
-      });
-    }
-
-    canvas.addEventListener('pointerenter', (e) => {
-      const p = localPoint(e);
-      pointer.x = p.x;
-      pointer.y = p.y;
-      pointer.inside = true;
-      lockedAngle = angle;
-      lastPointer = p;
-      syncLatched = false;
-    });
-    canvas.addEventListener(
-      'pointermove',
-      (e) => {
-        const p = localPoint(e);
-        pointer.x = p.x;
-        pointer.y = p.y;
-        if (!pointer.inside) {
-          pointer.inside = true;
-          lockedAngle = angle;
-        }
-        if (document.documentElement.dataset.mode === 'ai' && lastPointer) {
-          const elapsed = Math.max(1, p.t - lastPointer.t),
-            dist = Math.hypot(p.x - lastPointer.x, p.y - lastPointer.y),
-            speed = (dist / elapsed) * 1000;
-          if (speed > 600 && dist > 28) cut(lastPointer.x, lastPointer.y, p.x, p.y, speed / 900);
-        }
-        lastPointer = p;
-      },
-      { passive: true }
+    stages.push(data);
+  }
+  const spectrum = stages[depth].map((z) => Math.hypot(...z) / n);
+  canvas.dataset.fftSize = n;
+  function butterfly(c, w, h, now) {
+    const small = w < 610,
+      t = now - rupture,
+      impact = motion.matches ? 0 : clamp(1 - t / 440, 0, 1) ** 2;
+    const focus = pointer || (pinned ? { x: w / 2, y: h / 2 } : null);
+    const left = small ? 12 : 46,
+      dx = (w - left * 2) / depth,
+      mid = h * 0.47;
+    const points = stages.map((values, s) =>
+      values.map(([a, b], i) => {
+        const v = i / (n - 1) - 0.5;
+        const mag = Math.hypot(a, b) / (1 << s);
+        const offset = (a * 0.65 + b * 0.35) / (1 << s);
+        const x = left + dx * s + clamp(offset, -1, 1) * Math.min(dx * 0.21, 36);
+        const side = x < w * cut ? -1 : 1;
+        const kick = side * impact * (w * 0.032 + ((i >> 3) % 3) * 10);
+        return { x: x + kick, y: mid + v * h * (0.74 + 0.12 * Math.sin(s * 0.74)) + kick * 0.22, mag };
+      })
     );
-    canvas.addEventListener('pointerleave', () => {
-      pointer.inside = false;
-      angle = lockedAngle;
-      lastPointer = null;
-    });
-    canvas.addEventListener('click', (e) => {
-      const p = localPoint(e);
-      document.documentElement.dataset.mode === 'science' ? detune() : cutAt(p.x, p.y);
-    });
-    canvas.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      const r = canvas.getBoundingClientRect();
-      if (document.documentElement.dataset.mode === 'science') {
-        keyboardLock = !keyboardLock;
-        pointer.x = r.width * 0.5;
-        pointer.y = r.height * 0.5;
-        if (!keyboardLock) detune();
-      } else cutAt(r.width * 0.5, r.height * 0.5);
-    });
-
-    function drawScience(ctx, w, h, now, dt) {
-      const active = pointer.inside || keyboardLock;
-      for (const p of channels) spring(p, active ? 0 : p.home, active ? 6.2 : 3.4, 1, dt);
-      spring(carrier, active ? (pointer.x / w - 0.5) * 0.32 : 0, 5, 1, dt);
-      spring(probe, active ? pointer.x / w : 0.5, 7.6, 1, dt);
-
-      let re = 0,
-        im = 0,
-        rms = 0,
-        lockedChannels = 0,
-        lastError = 0,
-        lastChannel = 0;
-      channels.forEach((p, i) => {
-        re += Math.cos(p.x);
-        im += Math.sin(p.x);
-        rms += p.x * p.x;
-        if (Math.abs(p.x) < 0.035) lockedChannels++;
-        if (Math.abs(p.x) > lastError) {
-          lastError = Math.abs(p.x);
-          lastChannel = i;
-        }
-      });
-      const coherence = Math.hypot(re, im) / channels.length;
-      rms = Math.sqrt(rms / channels.length);
-      if (coherence < 0.94) syncLatched = false;
-      if (!reduced && active && coherence > 0.996 && !syncLatched && now - injectionPulse > 180) {
-        syncPulse = now;
-        syncLatched = true;
-      }
-      if (reduced || now - lastMetric > 80) {
-        canvas.dataset.sync = coherence.toFixed(5);
-        canvas.dataset.lockedChannels = String(lockedChannels);
-        lastMetric = now;
-      }
-
-      const left = 34,
-        right = w - 30,
-        top = 58,
-        bottom = h - 102,
-        axis = (top + bottom) * 0.5,
-        amp = Math.min(70, (bottom - top) * 0.29, h * 0.12);
-      const time = reduced ? 0 : now * 0.00034,
-        samples = clamp(Math.floor(w * 1.4), 340, 820);
-      const wave = (u, p) => axis - Math.sin(u * Math.PI * 2 * 1.18 + time + carrier.x + p) * amp;
-      const flash = reduced ? 0 : Math.pow(clamp(1 - (now - syncPulse) / 680, 0, 1), 2),
-        injected = reduced ? 0 : clamp(1 - (now - injectionPulse) / 420, 0, 1);
-      ctx.lineCap = 'butt';
-      ctx.lineJoin = 'miter';
-      ctx.font = '500 9px "JetBrains Mono",monospace';
-
-      ctx.strokeStyle = 'rgba(17,17,17,.18)';
-      ctx.fillStyle = '#6E6E6A';
-      ctx.lineWidth = 0.65;
-      ctx.globalAlpha = 1;
-      for (const [x, y, sx, sy] of [
-        [left, top, 1, 1],
-        [right, top, -1, 1],
-        [left, bottom, 1, -1],
-        [right, bottom, -1, -1]
-      ]) {
-        ctx.beginPath();
-        ctx.moveTo(x + sx * 11, y);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x, y + sy * 11);
-        ctx.stroke();
-        ctx.globalAlpha = 0.35;
-        ctx.fillRect(sx > 0 ? x : x - 2, y + sy * 14, 2, 2);
-        ctx.globalAlpha = 1;
-      }
-      ctx.beginPath();
-      ctx.moveTo(left, axis);
-      ctx.lineTo(right, axis);
-      ctx.stroke();
-      for (let i = 0; i <= 72; i++) {
-        const x = left + ((right - left) * i) / 72,
-          major = i % 6 === 0,
-          tick = major ? 7 : 2.5;
-        ctx.globalAlpha = major ? 0.48 : 0.2;
-        ctx.beginPath();
-        ctx.moveTo(x, axis - tick);
-        ctx.lineTo(x, axis + tick);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 0.48;
-      ctx.beginPath();
-      ctx.moveTo(left - 12, axis - amp);
-      ctx.lineTo(left - 12, axis + amp);
-      ctx.stroke();
-      for (const [y, label] of [
-        [axis - amp, '+1'],
-        [axis, '0'],
-        [axis + amp, '−1']
-      ]) {
-        ctx.beginPath();
-        ctx.moveTo(left - 16, y);
-        ctx.lineTo(left - 8, y);
-        ctx.stroke();
-        ctx.fillText(label, 2, y + 3);
-      }
-
-      if (active) {
-        const x = left + (right - left) * probe.x;
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 0.6;
-        ctx.globalAlpha = 0.075;
-        for (const px of [x - 12, x + 12]) {
-          ctx.beginPath();
-          ctx.moveTo(px, top);
-          ctx.lineTo(px, bottom);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 0.22;
-        ctx.beginPath();
-        ctx.moveTo(x, top);
-        ctx.lineTo(x, bottom);
-        ctx.stroke();
-        ctx.globalAlpha = 0.8;
-        ctx.fillStyle = flash > 0.02 ? '#D91E1E' : '#111111';
-        ctx.fillRect(x - 1, top - 4, 2, 8);
-        ctx.beginPath();
-        ctx.moveTo(x - 5, axis - 10);
-        ctx.lineTo(x + 5, axis - 10);
-        ctx.moveTo(x - 5, axis + 10);
-        ctx.lineTo(x + 5, axis + 10);
-        ctx.stroke();
-      }
-
-      for (let pass = 0; pass < 2; pass++)
-        for (let ch = 0; ch < channels.length; ch++) {
-          if ((ch === 6) !== (pass === 1)) continue;
-          const p = channels[ch],
-            primary = ch === 6,
-            major = ch % 4 === 0;
-          ctx.strokeStyle = '#111111';
-          ctx.globalAlpha = primary ? 0.58 : major ? 0.18 : 0.12;
-          ctx.lineWidth = primary ? 0.82 : major ? 0.62 : 0.52;
-          ctx.beginPath();
-          for (let j = 0; j <= samples; j++) {
-            const u = j / samples,
-              x = left + (right - left) * u,
-              y = wave(u, p.x);
-            j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    let hit,
+      best = Infinity;
+    c.textAlign = 'center';
+    for (let s = 0; s <= depth; s++) {
+      c.globalAlpha = 1;
+      const x = left + s * dx;
+      c.fillStyle = '#a4a4a4';
+      c.fillText(!s ? 'IN' : s === depth ? 'OUT' : 'S' + pad(s), x, h - 14);
+      line(c, x, h - 33, x, h - 28, '#8a8a8a');
+      for (let i = 0; i < n; i++) {
+        const a = points[s][i];
+        if (focus && s > 0) {
+          const dist = (a.x - focus.x) ** 2 + (a.y - focus.y) ** 2;
+          if (dist < best) {
+            best = dist;
+            hit = { s, i };
           }
-          ctx.stroke();
         }
-
-      for (let i = 0; i < channels.length; i++) {
-        const p = channels[i],
-          y = top + ((bottom - top) * i) / (channels.length - 1),
-          error = clamp(Math.abs(p.x) / 1.4, 0, 1),
-          length = 3 + error * 10;
-        const finalChannel = i === lastChannel && active && lockedChannels >= 12 && coherence < 0.9999;
-        ctx.strokeStyle = finalChannel || (flash > 0.02 && i === lastChannel) ? '#D91E1E' : '#111111';
-        ctx.globalAlpha = finalChannel ? 1 : 0.18 + (1 - error) * 0.42;
-        ctx.lineWidth = finalChannel ? 1.2 : 0.65;
-        ctx.beginPath();
-        ctx.moveTo(right + 9 - length, y);
-        ctx.lineTo(right + 9, y);
-        ctx.stroke();
-      }
-
-      if (flash > 0) {
-        const center = left + (right - left) * probe.x,
-          half = 28 + flash * 16,
-          p = channels[6].x;
-        ctx.strokeStyle = '#D91E1E';
-        ctx.globalAlpha = flash;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        for (let j = 0; j <= 48; j++) {
-          const x = center - half + (half * 2 * j) / 48,
-            u = (x - left) / (right - left),
-            y = wave(u, p);
-          j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
-        ctx.globalAlpha = flash * 0.8;
-        ctx.fillRect(right - 30, 37, 30, 2);
-        for (const x of [center - half, center + half]) {
-          ctx.beginPath();
-          ctx.moveTo(x, axis - 5);
-          ctx.lineTo(x, axis + 5);
-          ctx.stroke();
+        if (!s) continue;
+        for (const j of [i, i ^ (1 << (s - 1))]) {
+          const b = points[s - 1][j];
+          c.globalAlpha = clamp(0.32 + 0.54 * b.mag, 0.32, 0.88) * (small ? 0.68 : 1);
+          line(c, b.x, b.y, a.x, a.y, '#fff', 0.74);
         }
       }
-
-      const locked = active && coherence > 0.996;
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#6E6E6A';
-      ctx.font = '500 9px "JetBrains Mono",monospace';
-      ctx.fillText('NEURAL INTERFACE / SYNC ARRAY', left, 25);
-      ctx.textAlign = 'right';
-      ctx.fillText('14 CH / ζ 1.000', right, 25);
-      ctx.textAlign = 'left';
-      ctx.fillText('PHASE COHERENCE', left, h - 62);
-      ctx.font = '500 30px "JetBrains Mono",monospace';
-      ctx.fillStyle = flash > 0.02 || injected > 0.08 ? '#D91E1E' : '#111111';
-      const value = (coherence * 100).toFixed(3),
-        valueWidth = ctx.measureText(value).width;
-      ctx.fillText(value, left, h - 22);
-      ctx.font = '500 10px "JetBrains Mono",monospace';
-      ctx.fillText('%', left + valueWidth + 8, h - 22);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = injected > 0.02 ? '#D91E1E' : '#6E6E6A';
-      ctx.font = '500 9px "JetBrains Mono",monospace';
-      ctx.fillText(
-        locked ? 'PHASE LOCK' : injected > 0.02 ? 'CONTROLLED DETUNE' : active ? 'ACQUIRING' : 'PHASE DRIFT',
-        right,
-        h - 40
-      );
-      ctx.fillText(
-        `${String(lockedChannels).padStart(2, '0')} / 14 LOCKED · ΔΦ ${rms.toFixed(4)}`,
-        right,
-        h - 22
-      );
-      ctx.textAlign = 'left';
-      ctx.globalAlpha = 1;
     }
-
-    function ruptureStrength(age) {
-      if (reduced || age >= 300) return 0;
-      if (age < 70) return 0;
-      if (age < 112) return 1;
-      return Math.pow(1 - clamp((age - 112) / 188, 0, 1), 2);
-    }
-    function planeDistance(p, f) {
-      return dot3(f.normal, p) - f.offset;
-    }
-    function offsetPoint(p, side, f, strength) {
-      if (!side) return p;
-      const amount = 0.34 * strength * f.energy;
-      return {
-        x: p.x + f.normal.x * side * amount + f.tangent.x * side * amount * 0.28,
-        y: p.y + f.normal.y * side * amount + f.tangent.y * side * amount * 0.28,
-        z: p.z + f.normal.z * side * amount + f.tangent.z * side * amount * 0.28
-      };
-    }
-    function clipFace(points, side, f, section) {
-      const output = [];
-      for (let i = 0; i < points.length; i++) {
-        const a = points[i],
-          b = points[(i + 1) % points.length],
-          da = planeDistance(a, f),
-          db = planeDistance(b, f);
-        const ina = side * da >= -1e-7,
-          inb = side * db >= -1e-7;
-        if (ina) output.push(a);
-        if (ina !== inb) {
-          const p = {
-            x: a.x + ((b.x - a.x) * da) / (da - db),
-            y: a.y + ((b.y - a.y) * da) / (da - db),
-            z: a.z + ((b.z - a.z) * da) / (da - db)
-          };
-          output.push(p);
-          section.push(p);
-        }
+    c.globalAlpha = 1;
+    for (const col of points)
+      for (const p of col) {
+        c.fillStyle = p.mag > 0.04 ? '#fff' : '#ababab';
+        const size = 1.4 + Math.min(2.4, p.mag * 2.4);
+        c.fillRect(p.x - size / 2, p.y - size / 2, size, size);
       }
-      return output;
-    }
-    function orderedSection(points, f) {
-      const unique = [];
-      for (const p of points)
-        if (!unique.some((q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < 0.0001)) unique.push(p);
-      if (unique.length < 3) return [];
-      const center = unique.reduce(
-        (a, p) => ({
-          x: a.x + p.x / unique.length,
-          y: a.y + p.y / unique.length,
-          z: a.z + p.z / unique.length
-        }),
-        { x: 0, y: 0, z: 0 }
-      );
-      const vertical = normalize3(cross3(f.normal, f.tangent));
-      return unique.sort((a, b) => {
-        const da = { x: a.x - center.x, y: a.y - center.y, z: a.z - center.z },
-          db = { x: b.x - center.x, y: b.y - center.y, z: b.z - center.z };
-        return (
-          Math.atan2(dot3(da, vertical), dot3(da, f.tangent)) -
-          Math.atan2(dot3(db, vertical), dot3(db, f.tangent))
-        );
-      });
-    }
-    function insideTriangle(x, y, a, b, c) {
-      const d1 = (x - b.x) * (a.y - b.y) - (a.x - b.x) * (y - b.y),
-        d2 = (x - c.x) * (b.y - c.y) - (b.x - c.x) * (y - c.y),
-        d3 = (x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y);
-      return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
-    }
-    function taperedBlade(ctx, a, b, offset, width) {
-      const dx = b.x - a.x,
-        dy = b.y - a.y,
-        length = Math.hypot(dx, dy) || 1,
-        nx = -dy / length,
-        ny = dx / length,
-        left = [],
-        right = [];
-      for (let i = 0; i <= 48; i++) {
-        const t = i / 48,
-          profile = Math.pow(Math.sin(Math.PI * t), 0.55) * (0.68 + 0.5 * t),
-          x = a.x + dx * t + nx * offset,
-          y = a.y + dy * t + ny * offset,
-          half = width * profile * 0.5;
-        left.push({ x: x + nx * half, y: y + ny * half });
-        right.push({ x: x - nx * half, y: y - ny * half });
+    if (pinned && !pointer) hit = { s: selectedStage, i: selectedNode };
+    if (hit) {
+      const { s, i } = hit,
+        j = i ^ (1 << (s - 1)),
+        a = points[s][i],
+        b = points[s][j];
+      for (const k of [i, j]) {
+        const p = points[s - 1][k];
+        for (const q of [a, b]) line(c, p.x, p.y, q.x, q.y, 'white', 1.6);
+        c.fillStyle = 'white';
+        c.fillRect(p.x - 3, p.y - 3, 6, 6);
       }
-      ctx.beginPath();
-      [...left, ...right.reverse()].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.closePath();
-      ctx.fill();
+      const red = '#ff3030';
+      c.strokeStyle = red;
+      c.lineWidth = 1.5;
+      c.strokeRect(a.x - 6, a.y - 6, 12, 12);
+      line(c, a.x - 9, a.y, a.x + 9, a.y, red);
+      const label = 'S' + pad(s) + ' / ' + pad(i) + '   |z| ' + Math.hypot(...stages[s][i]).toFixed(3);
+      const width = c.measureText(label).width + 14;
+      const x = clamp(a.x, width / 2, w - width / 2),
+        y = a.y > 45 ? a.y - 24 : a.y + 24;
+      c.fillStyle = 'white';
+      c.fillRect(x - width / 2, y - 10, width, 20);
+      c.fillStyle = 'black';
+      c.fillText(label, x, y);
     }
-    function drawSlashFlash(ctx, f, cap, view, w, h, age) {
-      const center = project3(f.point, view, w, h),
-        tip = project3(
-          { x: f.point.x + f.tangent.x, y: f.point.y + f.tangent.y, z: f.point.z + f.tangent.z },
-          view,
+    if (impact > 0 || now - flip < 180) {
+      const power = impact || 0.65;
+      for (let i = 0; i < 8; i++) {
+        const y = (0.08 + i * 0.113) * canvas.height,
+          height = (0.01 + (i % 3) * 0.012) * canvas.height;
+        const k = power * (i % 2 ? 1 : -1) * w * (0.02 + 0.012 * (i % 4));
+        c.drawImage(
+          canvas,
+          0,
+          y,
+          canvas.width,
+          height,
+          k,
+          (h * y) / canvas.height,
           w,
-          h
+          (h * height) / canvas.height
         );
-      let tx = tip.x - center.x,
-        ty = tip.y - center.y;
-      const directionLength = Math.hypot(tx, ty) || 1;
-      tx /= directionLength;
-      ty /= directionLength;
-      canvas.dataset.bladeAngle = ((Math.atan2(ty, tx) * 180) / Math.PI).toFixed(3);
-      const reach = Math.hypot(w, h) * 1.4,
-        fullA = { x: center.x - tx * reach * 0.58, y: center.y - ty * reach * 0.58 },
-        fullB = { x: center.x + tx * reach * 0.72, y: center.y + ty * reach * 0.72 },
-        nx = -ty,
-        ny = tx;
-      const extension = age < 34 ? 1 - Math.pow(1 - clamp(age / 34, 0, 1), 4) : 1,
-        snap = clamp((age - 70) / 34, 0, 1),
-        segments = snap > 0 ? 5 : 1;
-      canvas.dataset.bladeStage = snap > 0 ? 'fracture' : age < 34 ? 'extend' : 'lock';
-      ctx.lineCap = 'butt';
-      ctx.globalAlpha = 1;
-      cap.forEach((point, i) => {
-        const p = project3(point, view, w, h),
-          sign = i % 2 ? -1 : 1,
-          length = (12 + (i % 4) * 4 + f.energy * 5) * (1 - snap * 0.55);
-        let dx = nx * sign + tx * ((i % 3) - 1) * 0.32,
-          dy = ny * sign + ty * ((i % 3) - 1) * 0.32;
-        const l = Math.hypot(dx, dy) || 1;
-        dx /= l;
-        dy /= l;
-        ctx.strokeStyle = i % 2 ? '#FF1E1E' : '#FFFFFF';
-        ctx.lineWidth = i % 3 === 0 ? 1.5 : 1;
-        ctx.beginPath();
-        ctx.moveTo(p.x - dx * 3, p.y - dy * 3);
-        ctx.lineTo(p.x + dx * length, p.y + dy * length);
-        ctx.stroke();
-        ctx.fillStyle = i % 2 ? '#FF1E1E' : '#FFFFFF';
-        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
-      });
-      for (let i = 0; i < segments; i++) {
-        const gap = 0.012 * snap,
-          t0 = segments === 1 ? 0 : i / segments + gap,
-          t1 = segments === 1 ? 1 : (i + 1) / segments - gap;
-        const rawA = { x: fullA.x + (fullB.x - fullA.x) * t0, y: fullA.y + (fullB.y - fullA.y) * t0 },
-          rawB = { x: fullA.x + (fullB.x - fullA.x) * t1, y: fullA.y + (fullB.y - fullA.y) * t1 };
-        const a = {
-            x: center.x + (rawA.x - center.x) * extension,
-            y: center.y + (rawA.y - center.y) * extension
-          },
-          b = {
-            x: center.x + (rawB.x - center.x) * extension,
-            y: center.y + (rawB.y - center.y) * extension
-          };
-        const shift = (i - (segments - 1) / 2) * snap * 3.2,
-          width = (age < 34 ? 0.55 + extension * 0.55 : 1.18) * (1 - snap * 0.8);
-        ctx.fillStyle = '#FF1E1E';
-        taperedBlade(ctx, a, b, 3.2 + shift, (9 + f.energy * 1.4) * width);
-        ctx.fillStyle = '#050505';
-        taperedBlade(ctx, a, b, shift, 4.6 * width);
-        ctx.fillStyle = '#FFFFFF';
-        taperedBlade(ctx, a, b, -3 + shift, 3 * width);
+        c.fillStyle = i % 3 ? '#ff2424' : 'white';
+        c.fillRect(w * cut + k, (y * h) / canvas.height, w * 0.12 * (i % 2 ? 1 : -1), i % 3 ? 1 : 3);
       }
-      if (!snap && extension > 0.35) {
-        const b = {
-            x: center.x + (fullB.x - center.x) * extension,
-            y: center.y + (fullB.y - center.y) * extension
-          },
-          tipLength = 15 + f.energy * 7,
-          tipX = b.x + tx * tipLength,
-          tipY = b.y + ty * tipLength,
-          baseX = b.x - tx * 12,
-          baseY = b.y - ty * 12;
-        ctx.fillStyle = '#FF1E1E';
-        ctx.beginPath();
-        ctx.moveTo(baseX + nx * 4.2, baseY + ny * 4.2);
-        ctx.lineTo(tipX, tipY);
-        ctx.lineTo(baseX - nx * 4.2, baseY - ny * 4.2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.moveTo(b.x - tx * 7 + nx * 1.3, b.y - ty * 7 + ny * 1.3);
-        ctx.lineTo(b.x + tx * (tipLength + 3), b.y + ty * (tipLength + 3));
-        ctx.lineTo(b.x - tx * 7 - nx * 1.3, b.y - ty * 7 - ny * 1.3);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
     }
-
-    function drawAI(ctx, w, h, now, dt) {
-      const active = !!fracture && now - fracture.start < fracture.duration;
-      if (!pointer.inside && !active && !reduced) angle += dt * 0.04;
-      const view = active ? fracture.view : pointer.inside ? lockedAngle : angle,
-        age = active ? now - fracture.start : 0;
-      const timeStop = active && !reduced && age < 56,
-        strength = active ? ruptureStrength(age) : 0,
-        impact = active && !timeStop && age < 156;
-      const baseColor = '#FFFFFF',
-        muted = '#737373',
-        f = active ? fracture : null;
-      canvas.dataset.fractureActive = active ? '1' : '0';
-      canvas.dataset.phase = timeStop ? 'timestop' : active ? 'sever' : 'idle';
-
-      let selectedFace = null,
-        bestDepth = Infinity,
-        nearest = Infinity;
-      if (pointer.inside)
-        for (const face of faces) {
-          const projected = face.vertices.map((index) => project3(particles[index], view, w, h)),
-            center = project3(face.center, view, w, h);
-          let inside = false;
-          for (let i = 1; i < projected.length - 1; i++)
-            if (insideTriangle(pointer.x, pointer.y, projected[0], projected[i], projected[i + 1])) {
-              inside = true;
-              break;
-            }
-          if (inside) {
-            const depth = projected.reduce((sum, p) => sum + p.z, 0) / projected.length;
-            if (depth < bestDepth) {
-              bestDepth = depth;
-              selectedFace = face.id;
-            }
-          }
-          const distance = Math.hypot(center.x - pointer.x, center.y - pointer.y);
-          if (distance < nearest) {
-            nearest = distance;
-            if (selectedFace === null) selectedFace = face.id;
-          }
-        }
-
-      const section = [];
-      if (active)
-        for (const face of faces) {
-          const points = face.vertices.map((index) => particles[index]);
-          clipFace(points, 1, f, section);
-          clipFace(points, -1, f, section);
-        }
-      const cap = active ? orderedSection(section, f) : [];
-      canvas.dataset.sectionPoints = String(cap.length);
-
-      const raw = cloudPoints
-        .map((point, id) => {
-          const d = active ? planeDistance(point, f) : 0,
-            side = active ? (d >= 0 ? 1 : -1) : 0,
-            world = active ? offsetPoint(point, side, f, strength) : point;
-          return { ...project3(world, view, w, h), d, side, face: point.face, id };
-        })
-        .sort((a, b) => b.z - a.z);
-
-      if (selectedFace !== null && pointer.inside && !active) {
-        const face = faces[selectedFace],
-          points = face.vertices.map((index) => project3(particles[index], view, w, h));
-        ctx.beginPath();
-        points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-        ctx.closePath();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.globalAlpha = 0.7;
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-      }
-      for (const p of raw) {
-        const selected = p.face === selectedFace,
-          hot = active && !timeStop && Math.abs(p.d) < 0.05;
-        let alpha = clamp(0.46 + (1.2 - p.z) * 0.28, 0.3, 0.95);
-        if (pointer.inside) alpha *= selected ? 1.3 : 0.52;
-        if (timeStop) alpha *= 0.48;
-        if (impact && p.side < 0) alpha *= 0.34;
-        ctx.fillStyle = hot ? '#FF1E1E' : baseColor;
-        ctx.globalAlpha = hot ? 1 : alpha;
-        const size = (p.id % 13 === 0 ? 1.55 : 0.92) * p.s + (hot ? 0.75 : 0);
-        ctx.fillRect(p.x - size * 0.5, p.y - size * 0.5, size, size);
-      }
-      const beacons = [
-        ...particles,
-        ...edges.map((edge) => {
-          const a = particles[edge.a],
-            b = particles[edge.b];
-          return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, z: (a.z + b.z) * 0.5 };
-        })
-      ];
-      beacons.forEach((point, i) => {
-        const d = active ? planeDistance(point, f) : 0,
-          side = active ? (d >= 0 ? 1 : -1) : 0,
-          world = active ? offsetPoint(point, side, f, strength) : point,
-          p = project3(world, view, w, h),
-          size = i < particles.length ? 1.9 : 1.15;
-        ctx.fillStyle = baseColor;
-        ctx.globalAlpha = (timeStop ? 0.65 : 0.88) * (impact && side < 0 ? 0.3 : 1);
-        ctx.fillRect(p.x - size * 0.5, p.y - size * 0.5, size, size);
-      });
-
-      if (active && !timeStop && cap.length >= 3) {
-        const fade = clamp(1 - (age - 56) / 360, 0, 1);
-        for (const side of [-1, 1])
-          for (let i = 0; i < cap.length; i++) {
-            const a = cap[i],
-              b = cap[(i + 1) % cap.length];
-            for (let k = 0; k < 12; k++) {
-              const t = k / 12,
-                point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t },
-                world = offsetPoint(point, side, f, strength),
-                p = project3(world, view, w, h);
-              ctx.fillStyle = side < 0 ? '#FF1E1E' : '#FFFFFF';
-              ctx.globalAlpha = fade * 0.92;
-              ctx.fillRect(p.x - 0.65, p.y - 0.65, 1.3, 1.3);
-            }
-          }
-      }
-
-      if (active && !reduced && age < 104) drawSlashFlash(ctx, f, cap, view, w, h, age);
-
-      if (selectedFace !== null && pointer.inside && !timeStop) {
-        const face = faces[selectedFace],
-          side = active ? (planeDistance(face.center, f) >= 0 ? 1 : -1) : 0,
-          center = active ? offsetPoint(face.center, side, f, strength) : face.center;
-        const a = project3(center, view, w, h),
-          b = project3(
-            {
-              x: center.x + face.normal.x * 0.42,
-              y: center.y + face.normal.y * 0.42,
-              z: center.z + face.normal.z * 0.42
-            },
-            view,
-            w,
-            h
-          );
-        ctx.strokeStyle = '#FF1E1E';
-        ctx.globalAlpha = 0.9;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-        ctx.fillStyle = '#FF1E1E';
-        ctx.fillRect(a.x - 2, a.y - 2, 4, 4);
-        ctx.fillRect(b.x - 1, b.y - 1, 2, 2);
-        ctx.strokeStyle = baseColor;
-        ctx.globalAlpha = 0.9;
-        for (const [sx, sy] of [
-          [-1, -1],
-          [1, -1],
-          [-1, 1],
-          [1, 1]
-        ]) {
-          ctx.beginPath();
-          ctx.moveTo(pointer.x + sx * 12, pointer.y + sy * 5);
-          ctx.lineTo(pointer.x + sx * 12, pointer.y + sy * 12);
-          ctx.lineTo(pointer.x + sx * 5, pointer.y + sy * 12);
-          ctx.stroke();
-        }
-      }
-
-      ctx.font = '500 9px "JetBrains Mono",monospace';
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = baseColor;
-      ctx.lineWidth = 0.6;
-      ctx.globalAlpha = 0.3;
-      for (const [x, y, sx, sy] of [
-        [18, 44, 1, 1],
-        [w - 18, 44, -1, 1],
-        [18, h - 38, 1, -1],
-        [w - 18, h - 38, -1, -1]
-      ]) {
-        ctx.beginPath();
-        ctx.moveTo(x + sx * 8, y);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x, y + sy * 8);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = muted;
-      ctx.fillText(`DODECAHEDRAL CLOUD / ${cloudPoints.length} PTS`, 18, 24);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = active ? '#FF1E1E' : muted;
-      ctx.fillText(
-        timeStop
-          ? 'IAI / TIME HELD'
-          : active
-            ? `SECTION / ${String(Math.floor(age)).padStart(3, '0')} MS`
-            : selectedFace !== null && pointer.inside
-              ? `FACE ${String(selectedFace).padStart(2, '0')} / LOCKED`
-              : '12 FACES / 30 EDGES',
-        w - 18,
-        24
-      );
-      ctx.textAlign = 'left';
-      ctx.fillStyle = muted;
-      ctx.fillText(
-        selectedFace !== null && pointer.inside ? 'PLANE NORMAL / ENGAGED' : 'SURFACE POINTS / NO SOLID FILL',
-        18,
-        h - 15
-      );
-      if (fractureCount) {
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#FF1E1E';
-        ctx.fillText(
-          `SECTION ${String(fractureCount).padStart(2, '0')} / PEAK ${canvas.dataset.peak}`,
-          w - 18,
-          h - 15
-        );
-        ctx.textAlign = 'left';
-      }
-      ctx.globalAlpha = 1;
-      if (!active && fracture) fracture = null;
+    const f = fit(vector);
+    if (f) {
+      f.c.fillStyle = '#fff';
+      spectrum
+        .slice(0, n / 2)
+        .forEach((v, i) => f.c.fillRect((i * f.w * 2) / n, f.h * 0.9, 1.6, -1 - v * f.h * 1.55));
     }
-
-    function frame() {
-      const now = performance.now();
-      const dt = clamp((now - lastTime) / 1000, 0, 0.05);
-      lastTime = now;
-
-      const f = fitCanvas(canvas);
-      if (!f) return;
-      const { ctx, w, h } = f;
-      ctx.clearRect(0, 0, w, h);
-      document.documentElement.dataset.mode === 'science'
-        ? drawScience(ctx, w, h, now, dt)
-        : drawAI(ctx, w, h, now, dt);
+    if (meter.dataset.value !== 'fft') {
+      meter.textContent = Math.max(...spectrum).toFixed(5);
+      meter.dataset.value = 'fft';
     }
-    observeCanvas(canvas, frame);
+    metric.textContent = '6 STAGES / 192 BUTTERFLIES';
+    state.textContent = impact ? 'SPLIT' : hit ? 'LOCKED' : 'SPECTRUM';
+    hero.classList.toggle('pulse', impact > 0);
+    return !motion.matches && (t < 460 || now - flip < 205);
   }
-
-  /* B. Featured critical boundary: a continuous flow field with a damped, one-dimensional membrane. */
-  function startPhase(canvas) {
-    const count = 72,
-      displacement = new Float64Array(count),
-      velocity = new Float64Array(count);
-    const pointer = { x: 0, y: 0, inside: false };
-    let pulse = null,
-      lastTime = performance.now(),
-      width = 1,
-      height = 1,
-      lastMetric = -Infinity;
-    function point(e) {
-      const r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
-    }
-    function inject(x, y) {
-      pulse = { x, y, start: performance.now() };
-      if (document.documentElement.dataset.mode === 'science' && !reduced)
-        for (let i = 0; i < count; i++) {
-          const d = ((i / (count - 1)) * height - y) / 54;
-          velocity[i] += Math.exp(-d * d) * 170;
-        }
-    }
-    canvas.addEventListener('pointerenter', (e) => {
-      const p = point(e);
-      pointer.x = p.x;
-      pointer.y = p.y;
-      pointer.inside = true;
-    });
-    canvas.addEventListener(
-      'pointermove',
-      (e) => {
-        const p = point(e);
-        pointer.x = p.x;
-        pointer.y = p.y;
-        pointer.inside = true;
-      },
-      { passive: true }
-    );
-    canvas.addEventListener('pointerleave', () => (pointer.inside = false));
-    canvas.addEventListener('click', (e) => {
-      const p = point(e);
-      inject(p.x, p.y);
-    });
-    canvas.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        const r = canvas.getBoundingClientRect();
-        inject(r.width * 0.58, r.height * 0.5);
-      }
-    });
-
-    function sample(y) {
-      const p = clamp((y / Math.max(1, height)) * (count - 1), 0, count - 1),
-        i = Math.floor(p),
-        f = p - i;
-      return displacement[i] * (1 - f) + displacement[Math.min(count - 1, i + 1)] * f;
-    }
-    function boundaryX(y, now, w) {
-      const breath =
-        document.documentElement.dataset.mode === 'science' && !reduced
-          ? Math.sin(now * 0.00043) * 4 + Math.sin(now * 0.00017 + 1.2) * 2
-          : 0;
-      return w * 0.56 + sample(y) + breath;
-    }
-    function stepField(now, dt) {
-      const science = document.documentElement.dataset.mode === 'science',
-        steps = Math.max(1, Math.ceil(dt / (1 / 120))),
-        d = dt / steps;
-      for (let n = 0; n < steps; n++)
-        for (let i = 0; i < count; i++) {
-          const y = (i / (count - 1)) * height,
-            influence = pointer.inside ? Math.exp(-Math.pow((y - pointer.y) / 92, 2)) : 0;
-          let target = pointer.inside ? clamp((pointer.x - width * 0.56) * 0.38, -46, 46) * influence : 0;
-          if (!science) target = Math.round(target / 3) * 3;
-          if (reduced) {
-            displacement[i] = target;
-            velocity[i] = 0;
-            continue;
-          }
-          const left = displacement[Math.max(0, i - 1)],
-            right = displacement[Math.min(count - 1, i + 1)],
-            lap = left - 2 * displacement[i] + right;
-          const omega = science ? 8.2 : 18,
-            zeta = science ? 0.88 : 1;
-          velocity[i] +=
-            ((target - displacement[i]) * omega * omega +
-              lap * (science ? 34 : 72) -
-              2 * zeta * omega * velocity[i]) *
-            d;
-          displacement[i] += velocity[i] * d;
-        }
-    }
-    function traceY(x, i, w, h, now) {
-      const u = x / w,
-        time = reduced ? 0 : now * 0.001,
-        base = h * 0.5 + (i - 5) * h * 0.031 * (0.74 + 0.26 * u),
-        boundary = boundaryX(base, now, w);
-      const after = clamp((x - boundary) / Math.max(1, w - boundary), 0, 1),
-        science = document.documentElement.dataset.mode === 'science';
-      return (
-        base +
-        Math.sin(u * 8 + i * 0.58 + time * (science ? 0.72 : 0.18)) * (science ? 3.2 : 1.25) * (1 - u * 0.6) +
-        Math.sin(u * 21 - time * 0.38 + i) * 0.9 +
-        (i - 5) * Math.pow(after, 1.35) * 2.8 +
-        sample(base) * Math.sin(u * Math.PI) * 0.11
-      );
-    }
-    function stress() {
-      let energy = 0;
-      for (let i = 0; i < count; i++)
-        energy += displacement[i] * displacement[i] * 0.018 + velocity[i] * velocity[i] * 0.0008;
-      return Math.sqrt(energy / count);
-    }
-
-    function drawField(ctx, w, h, now, override = null, alphaScale = 1, ghost = false) {
-      const science = document.documentElement.dataset.mode === 'science',
-        accent = science ? '#D91E1E' : '#FF1E1E',
-        ordinary = science ? '#111111' : '#FFFFFF',
-        muted = science ? '#777771' : '#686868';
-      const samples = clamp(Math.floor(w / 3), 140, 280),
-        time = reduced ? 0 : now * 0.001;
-      ctx.lineCap = 'butt';
-      ctx.lineJoin = 'miter';
-      ctx.lineWidth = science ? 0.72 : 0.65;
-      for (let i = 0; i < 11; i++) {
-        ctx.strokeStyle = override || (i % 2 ? muted : ordinary);
-        ctx.globalAlpha = alphaScale * (override ? 0.75 : i % 2 ? 0.42 : 0.62);
-        ctx.beginPath();
-        for (let j = 0; j <= samples; j++) {
-          const x = (j / samples) * w,
-            y = traceY(x, i, w, h, now);
-          j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
-        if (!ghost && i % 2 === 0) {
-          const flow = science ? time * 0.045 + i * 0.091 : Math.floor(time * 5 + i * 13) / 96,
-            u = ((flow % 1) + 1) % 1,
-            x = u * w,
-            y = traceY(x, i, w, h, now);
-          ctx.strokeStyle = override || ordinary;
-          ctx.globalAlpha = alphaScale * 0.8;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(x - 3, y);
-          ctx.lineTo(x + 3, traceY(Math.min(w, x + 3), i, w, h, now));
-          ctx.stroke();
-          ctx.lineWidth = science ? 0.72 : 0.65;
-        }
-      }
-      const critical = pointer.inside || pulse;
-      ctx.strokeStyle = override || (critical ? accent : muted);
-      ctx.globalAlpha = alphaScale * (critical ? 0.88 : 0.38);
-      ctx.lineWidth = critical ? 1 : 0.65;
-      ctx.beginPath();
-      for (let i = 0; i < count; i++) {
-        const y = 28 + ((h - 56) * i) / (count - 1),
-          x = boundaryX(y, now, w);
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-      if (ghost) {
-        ctx.globalAlpha = 1;
-        return;
-      }
-
-      ctx.font = '500 9px "JetBrains Mono",monospace';
-      ctx.fillStyle = override || muted;
-      ctx.globalAlpha = alphaScale;
-      ctx.fillText('CRITICAL BOUNDARY / LIVE FIELD', 18, 20);
-      ctx.textAlign = 'right';
-      ctx.fillText(
-        pulse
-          ? science
-            ? `σ ${stress().toFixed(3)} / DAMPED`
-            : 'FRAME SEVER / EXECUTED'
-          : pointer.inside
-            ? 'BOUNDARY COUPLED'
-            : 'FLOW 0.045 / CONTINUOUS',
-        w - 18,
-        20
-      );
-      ctx.textAlign = 'left';
-      ctx.strokeStyle = override || muted;
-      ctx.globalAlpha = alphaScale * 0.34;
-      ctx.lineWidth = 0.6;
-      for (let i = 0; i <= 12; i++) {
-        const x = 18 + ((w - 36) * i) / 12;
-        ctx.beginPath();
-        ctx.moveTo(x, 30);
-        ctx.lineTo(x, 30 + (i % 3 === 0 ? 6 : 3));
-        ctx.stroke();
-      }
-      if (pointer.inside) {
-        const y = clamp(pointer.y, 28, h - 28),
-          x = boundaryX(y, now, w);
-        ctx.strokeStyle = override || accent;
-        ctx.globalAlpha = alphaScale;
-        ctx.beginPath();
-        ctx.moveTo(x - 9, y);
-        ctx.lineTo(x + 9, y);
-        ctx.moveTo(pointer.x - 5, y);
-        ctx.lineTo(pointer.x + 5, y);
-        ctx.stroke();
-        ctx.fillRect(pointer.x - 0.5, y - 0.5, 2, 2);
-      }
-      if (pulse && science) {
-        const age = now - pulse.start,
-          alpha = clamp(1 - age / 900, 0, 1),
-          y1 = clamp(pulse.y - 42, 28, h - 28),
-          y2 = clamp(pulse.y + 42, 28, h - 28);
-        ctx.strokeStyle = override || accent;
-        ctx.globalAlpha = alphaScale * alpha;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        for (let j = 0; j <= 18; j++) {
-          const y = y1 + ((y2 - y1) * j) / 18,
-            x = boundaryX(y, now, w);
-          j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
-        for (const y of [y1, y2]) {
-          const x = boundaryX(y, now, w);
-          ctx.beginPath();
-          ctx.moveTo(x - 5, y);
-          ctx.lineTo(x + 5, y);
-          ctx.stroke();
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-    function splitHalf(ctx, w, h, now, side, dx, dy, color, alpha) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(side < 0 ? 0 : pulse.x, 0, side < 0 ? pulse.x : w - pulse.x, h);
-      ctx.clip();
-      ctx.translate(dx, dy);
-      drawField(ctx, w, h, now, color, alpha, !!color);
-      ctx.restore();
-    }
-
-    function frame() {
-      const now = performance.now();
-      const dt = clamp((now - lastTime) / 1000, 0, 0.05);
-      lastTime = now;
-
-      const f = fitCanvas(canvas);
-      if (!f) return;
-      const { ctx, w, h } = f;
-      width = w;
-      height = h;
-      stepField(now, dt);
-      ctx.clearRect(0, 0, w, h);
-      const science = document.documentElement.dataset.mode === 'science',
-        age = pulse ? now - pulse.start : Infinity;
-      if (pulse && ((science && age > 1500) || (!science && age > 300))) pulse = null;
-      canvas.dataset.fractureActive = pulse && !science && age < 300 ? '1' : '0';
-      if (pulse && !science && !reduced) {
-        const strength = reduced ? 0 : age < 38 ? 1 : Math.pow(1 - clamp((age - 38) / 170, 0, 1), 2);
-        splitHalf(ctx, w, h, now, -1, -36 * strength, 0, '#FF1E1E', 0.5);
-        splitHalf(ctx, w, h, now, 1, 32 * strength, 3 * strength, '#FFFFFF', 0.32);
-        splitHalf(ctx, w, h, now, -1, -26 * strength, 0, null, 1);
-        splitHalf(ctx, w, h, now, 1, 30 * strength, 4 * strength, null, 1);
-        ctx.strokeStyle = '#FF1E1E';
-        ctx.globalAlpha = 1 - age / 300;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(pulse.x - 26 * strength, pulse.y - 90);
-        ctx.lineTo(pulse.x - 26 * strength, pulse.y + 90);
-        ctx.stroke();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pulse.x + 30 * strength, pulse.y - 70);
-        ctx.lineTo(pulse.x + 30 * strength, pulse.y + 70);
-        ctx.stroke();
-        if (age < 70) {
-          ctx.globalAlpha = (1 - age / 70) * 0.55;
-          ctx.strokeStyle = '#FF1E1E';
-          ctx.beginPath();
-          ctx.moveTo(0, pulse.y);
-          ctx.lineTo(w, pulse.y);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      } else drawField(ctx, w, h, now);
-      if (reduced || now - lastMetric > 100) {
-        canvas.dataset.stress = stress().toFixed(5);
-        lastMetric = now;
-      }
-    }
-    observeCanvas(canvas, frame);
+  function wake() {
+    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(paint);
   }
-
-  const hero = document.getElementById('hero-canvas');
-  const phase = document.getElementById('phase-canvas');
-  if (hero) startHero(hero);
-  if (phase) startPhase(phase);
+  function paint(now) {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    const f = fit(canvas);
+    if (!f) return;
+    const dt = clamp((now - (last ?? now)) / 1000, 0, 0.06);
+    last = now;
+    if ((ai() ? butterfly : waves)(f.c, f.w, f.h, now, dt)) wake();
+  }
+  function inject(x) {
+    if (!motion.matches) {
+      if (ai()) {
+        cut = x / canvas.clientWidth;
+        rupture = performance.now();
+        canvas.dataset.fractures = String(Number(canvas.dataset.fractures || 0) + 1);
+      } else {
+        pulse = performance.now();
+        channels.forEach((p, i) => {
+          p.v += p.home * 19 + Math.sin(i * 3.9) * 3;
+        });
+      }
+    }
+    wake();
+  }
+  function track(e) {
+    if (e.pointerType === 'touch') return;
+    const p = { x: e.offsetX, y: e.offsetY, t: e.timeStamp };
+    if (ai() && pointer && performance.now() - rupture > 520) {
+      const d = Math.hypot(p.x - pointer.x, p.y - pointer.y);
+      if (d > 26 && d > 1.4 * (p.t - pointer.t)) inject(p.x);
+    }
+    pointer = p;
+    wake();
+  }
+  canvas.addEventListener('pointermove', track);
+  canvas.addEventListener('pointerenter', track);
+  canvas.addEventListener('pointerleave', () => {
+    pointer = null;
+    wake();
+  });
+  canvas.addEventListener('click', (e) => {
+    if (e.pointerType === 'touch' || !pointer) {
+      pinned = !pinned;
+      if (ai() && e.pointerType === 'touch') {
+        selectedStage = clamp(Math.round((e.offsetX / canvas.clientWidth) * depth), 1, depth);
+        selectedNode = clamp(Math.round(((e.offsetY / canvas.clientHeight - 0.1) * n) / 0.74), 0, n - 1);
+        pinned = true;
+      }
+    }
+    inject(e.offsetX);
+  });
+  canvas.addEventListener('keydown', (e) => {
+    if (ai() && e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      pinned = true;
+      pointer = null;
+      selectedStage = clamp(
+        selectedStage + Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'),
+        1,
+        depth
+      );
+      selectedNode = clamp(
+        selectedNode + Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'),
+        0,
+        n - 1
+      );
+      wake();
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      pinned = !pinned;
+      if (ai() || !pinned) inject(canvas.clientWidth / 2);
+      wake();
+    }
+  });
+  canvas.addEventListener('blur', () => {
+    pinned = false;
+    wake();
+  });
+  document.addEventListener('modechange', () => {
+    pinned = false;
+    rupture = pulse = -Infinity;
+    flip = ai() && !motion.matches ? performance.now() : -Infinity;
+    last = undefined;
+    wake();
+  });
+  motion.addEventListener('change', wake);
+  document.addEventListener('visibilitychange', wake);
+  document.fonts.ready.then(wake);
+  new ResizeObserver(wake).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    wake();
+  }).observe(canvas);
 })();

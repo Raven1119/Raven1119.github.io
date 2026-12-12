@@ -1,9 +1,11 @@
 <section class="simple-view shell">
-  <p class="kicker">Independent research / Project index</p>
-  <h1>Selected<br><span>projects.</span></h1>
+  <p class="kicker">RAVEN / <%- tr('机制解剖','Mechanisms') %></p>
+  <h1>Dissections</h1>
+  <%- partial('_partial/posts',{posts:site.posts.sort('-date').filter(post => post.categories.some(c => c.name === '项目手记')),offset:0}) %>
+  <div class="section-head"><h2>Projects</h2><span><%- tr('关联项目','Related projects') %></span></div>
   <% (site.data.projects || []).forEach((item,i) => { %>
   <article class="project-entry">
-    <div class="section-head"><p class="kicker"><%= String(i+1).padStart(2,'0') %> // <%= item.field %></p></div>
+    <div class="kicker"><%= String(i+1).padStart(2,'0') %> / <%= item.field %></div>
     <h2><a href="<%= url_for('/projects/' + item.slug + '/') %>"><%= item.name %></a></h2>
     <p><%- tr(item.description,item.description_en) %></p>
     <a class="read-action" href="<%= url_for('/projects/' + item.slug + '/') %>"><%- tr('项目详情 ↗','Project details ↗') %></a>

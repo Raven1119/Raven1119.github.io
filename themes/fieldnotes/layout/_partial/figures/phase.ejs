@@ -1,0 +1,14 @@
+<% const label=(zh,en)=> isEn ? en : zh; %>
+<figure class="lab" data-lab hidden>
+  <figcaption><span>01 / <%= label('相位流与时间轨迹','Phase flow and trajectory') %></span><b data-state role="status"></b></figcaption>
+  <div class="plot">
+    <canvas tabindex="0" aria-label="<%= label('横轴为相位和时间，左右方向键选择时刻','Phase and time axes. Arrow keys inspect time.') %>"></canvas>
+    <div class="lock-bar" hidden>SIGNAL LOST</div>
+  </div>
+  <div class="lab-readout"><span data-clock></span><span data-angle></span><span data-speed></span></div>
+  <div class="sliders">
+    <label>Δω <input type="range" min="0" max="2" step="0.01" value="0.75"><output>0.75</output></label>
+    <label>K <input type="range" min="0.25" max="2" step="0.01" value="1"><output>1.00</output></label>
+  </div>
+  <div class="lab-result"><span data-result></span><button type="button">[ <%= label('重置','RESET') %> ]</button></div>
+</figure>

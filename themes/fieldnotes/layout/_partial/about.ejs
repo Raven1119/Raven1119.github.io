@@ -1,0 +1,11 @@
+<% const p = site.data.profile; %>
+<div class="about-copy">
+  <div class="kicker">RAVEN / <%- tr('独立研究档案','Independent research archive') %></div>
+  <dl>
+    <dt>SCIENCE</dt><dd><%- tr('神经接口材料、高分子膜分离','Neural interfaces and polymer membrane separation') %></dd>
+    <dt>AI</dt><dd><%- tr('科研智能体、算法搜索与验证','Research agents, algorithm search and verification') %></dd>
+  </dl>
+  <div class="about-links"><a href="<%= p.github %>">GitHub ↗</a>
+    <% if (p.email) { %><a href="mailto:<%= p.email %>"><%= p.email %></a><% } %>
+  </div>
+</div>

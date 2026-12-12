@@ -1,4 +1,4 @@
-# Raven / 研究手记
+# Raven / 独立研究档案
 
 Raven 的材料研究、科研智能体与项目开发记录。正式站点为 [raven1119.github.io](https://raven1119.github.io/)。
 
@@ -17,7 +17,7 @@ npm run dev
 
 | 内容 | 文件 |
 | --- | --- |
-| 首页自我介绍、关于页、教育经历和联系方式 | `source/_data/profile.yml` |
+| 站点代号与联系方式 | `source/_data/profile.yml` |
 | 项目简介、详情、顺序与仓库链接 | `source/_data/projects.yml` |
 | 手记 | `source/_posts/*.md` |
 | 站点名称、域名、时区和归档分页 | `_config.yml` |
@@ -35,6 +35,8 @@ npm run new -- "第一篇研究手记"
 编辑生成文件的 `title`、`date`、`categories`、`tags` 和 `summary`。正文支持分级标题、带语言名的代码围栏、表格、行内公式 `$...$` 和独立成行的 `$$` 公式块。目录和代码高亮在构建时生成。可以将图片放入与 Markdown 文件同名的目录，在正文写 `![说明](图片名.png)`。把 `featured: true` 加在一篇文章的头部即可设置首页推荐，默认显示最新手记。
 
 用 `npx hexo new draft "标题"` 创建草稿。`npm run dev -- --draft` 可以预览草稿，用 `npx hexo publish "标题"` 将它转为正式文章。
+
+首页的 SCIENCE 模式用临界阻尼同步 14 路信号，AI 模式显示 64 点基二 FFT 的六级复数中间结果。首页专题与锁相文章共用的数值积分代码位于 `themes/fieldnotes/source/js/phase.js`。文章里的常失谐模型和首页首屏的临界阻尼模型各自独立。锁相文章的中英文文件均须保留 `lab: true` 和 `<!-- note-figure:phase -->`。文章边注使用 `margin` 和 `margin_label`。
 
 三篇项目手记在正文中用 `<!-- note-figure:lumina -->` 这样的标记嵌入交互图。标记名对应 `themes/fieldnotes/layout/_partial/figures/` 下的 `lumina.ejs`、`acrospire.ejs` 和 `relic.ejs`。构建时模板会插入完整的静态图文，浏览器脚本负责切换展示状态。
 

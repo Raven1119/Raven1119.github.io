@@ -1,5 +1,7 @@
 'use strict';
 
+// Keep archive grouping and the rendered local date on the same calendar.
+if (hexo.config.timezone) process.env.TZ = hexo.config.timezone;
 const markedKatex = require('marked-katex-extension');
 const { escapeHTML, url_for } = require('hexo-util');
 
@@ -12,6 +14,27 @@ hexo.extend.helper.register('tr', (zh, en) => {
   if (!en || zh === en) return value;
   return '<span data-en="' + escapeHTML(String(en)) + '">' + value + '</span>';
 });
+
+const topics = {
+  项目手记: 'Dissections',
+  算法搜索: 'Algorithm search',
+  组合优化: 'Combinatorial optimization',
+  智能体: 'Agents',
+  长期记忆: 'Long-term memory',
+  界面材料: 'Interface materials',
+  神经接口: 'Neural interfaces',
+  相位动力学: 'Phase dynamics',
+  非线性系统: 'Nonlinear systems',
+  锁相: 'Phase locking',
+  理论分析: 'Analysis',
+  研究手记: 'Essays',
+  关于: 'About',
+  分类与标签: 'Subjects',
+  标签: 'Tags',
+  项目: 'Dissections',
+  页面未找到: 'Page not found'
+};
+hexo.extend.helper.register('topic_en', (name) => topics[name]);
 
 hexo.extend.helper.register('note_english', function (post) {
   return this.site.pages.findOne({ translation_of: post.slug });
@@ -52,6 +75,7 @@ hexo.extend.generator.register('field-notes', function (locals) {
       meta: 'NOTE',
       search: [
         post.summary,
+        translated?.summary,
         ...post.categories.map((item) => item.name),
         ...post.tags.map((item) => item.name)
       ].join(' '),
@@ -63,7 +87,9 @@ hexo.extend.generator.register('field-notes', function (locals) {
     [locals.categories, 'CATEGORY'],
     [locals.tags, 'TAG']
   ]) {
-    collection.forEach((item) => entries.push({ zh: item.name, meta, url: '/' + item.path }));
+    collection.forEach((item) =>
+      entries.push({ zh: item.name, en: topics[item.name], meta, url: '/' + item.path })
+    );
   }
   // Archive and feed plugins skip their routes when the author has no published posts.
   if (!locals.posts.length) {

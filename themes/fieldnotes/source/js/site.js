@@ -8,6 +8,9 @@
   const dialog = byId('command-overlay');
   const input = byId('command-input');
   const list = byId('command-list');
+  const about = byId('about-overlay');
+  const pageTitle = document.title;
+  const titleEn = document.querySelector('title').dataset.titleEn;
   const strings = [...document.querySelectorAll('[data-en]')].map((node) => [node, node.textContent]);
   const links = [...document.querySelectorAll('[data-en-url]')].map((node) => [
     node,
@@ -21,6 +24,7 @@
   }
   function localize() {
     const en = english();
+    document.title = en ? titleEn : pageTitle;
     for (const [node, zh] of strings) node.textContent = en ? node.dataset.en : zh;
     for (const [node, zh] of links) node.setAttribute('href', en ? node.dataset.enUrl : zh);
     document.querySelectorAll('[data-lang-set]').forEach((button) => {
@@ -40,7 +44,7 @@
   }
   function applyMode(mode) {
     root.dataset.mode = mode;
-    document.querySelector('meta[name="theme-color"]').content = mode === 'ai' ? '#050505' : '#F4F4F0';
+    document.querySelector('meta[name="theme-color"]').content = mode === 'ai' ? '#050505' : '#f8f9fb';
     document
       .querySelectorAll('[data-mode-set]')
       .forEach((button) => button.setAttribute('aria-pressed', button.dataset.modeSet === mode));
@@ -49,38 +53,60 @@
       canvas.setAttribute(
         'aria-label',
         mode === 'ai'
-          ? '十二面体点云。点击、划动或按回车观察截面。Click, swipe or press Enter to section the point cloud.'
+          ? '64 点快速傅里叶变换。方向键选择节点，回车分离。64-point FFT. Arrow keys select nodes, Enter splits the graph.'
           : '十四路模拟信号。移入或按回车以同步，点击扰动。Hover or press Enter to lock. Click to detune.'
       );
     document.dispatchEvent(new Event('modechange'));
   }
-  let timers = [];
-  let pendingMode;
+  let shutterTimer;
   function setMode(mode) {
-    if (mode === (pendingMode || root.dataset.mode)) return;
-    timers.forEach(clearTimeout);
+    if (mode === root.dataset.mode) return;
+    clearTimeout(shutterTimer);
     const shutter = byId('mode-shutter');
-    shutter.className = 'mode-shutter';
+    shutter.classList.remove('active');
+    document.querySelectorAll('.scramble').forEach((node) => {
+      clearTimeout(masks.get(node));
+      masks.delete(node);
+      node.removeAttribute('data-mask');
+      node.classList.remove('scramble');
+    });
     save('mode', mode);
-    if (motion.matches || mode === root.dataset.mode) {
-      pendingMode = null;
-      applyMode(mode);
-      return;
+    applyMode(mode);
+    if (mode === 'ai' && !motion.matches) {
+      shutter.classList.add('active');
+      shutterTimer = setTimeout(() => shutter.classList.remove('active'), 190);
     }
-    pendingMode = mode;
-    shutter.querySelector('span').textContent =
-      mode === 'ai' ? 'EXECUTION / AI / BURN PROTOCOL' : 'EXPOSURE / SCIENCE / 5600 K';
-    const duration = mode === 'ai' ? 280 : 420;
-    void shutter.offsetWidth;
-    shutter.classList.add('to-' + mode, 'active');
-    timers = [
-      setTimeout(() => applyMode(mode), duration * 0.44),
-      setTimeout(() => {
-        shutter.className = 'mode-shutter';
-        pendingMode = null;
-      }, duration)
-    ];
   }
+  // Paint a short, width-independent mask over eligible monospaced labels only.
+  const selector =
+    '.cipher, .protocol button, .lang-control button, #menu-toggle, #command-open, .command-index';
+  const masks = new WeakMap();
+  function scramble(event) {
+    if (root.dataset.mode !== 'ai' || motion.matches || byId('mode-shutter').classList.contains('active'))
+      return;
+    const node =
+      event.target.closest(selector) ||
+      event.target.closest('a,button,.command-item')?.querySelector('.cipher,.command-index');
+    if (!node || masks.has(node) || /[㐀-鿿]/.test(node.textContent)) return;
+    const text = node.textContent;
+    let step = 0;
+    const tick = () => {
+      if (++step > 3 || motion.matches || root.dataset.mode !== 'ai') {
+        node.classList.remove('scramble');
+        node.removeAttribute('data-mask');
+        masks.delete(node);
+        return;
+      }
+      node.dataset.mask = text.replace(/[A-Za-z0-9]/g, (ch, i) =>
+        (i + step) % 3 ? '#<>^/|~*%{}'[(i * 7 + step) % 11] : ch
+      );
+      node.classList.add('scramble');
+      masks.set(node, setTimeout(tick, 32));
+    };
+    tick();
+  }
+  document.addEventListener('pointerover', scramble);
+  document.addEventListener('focusin', scramble);
   let menuTimer;
   function closeMenu(restore = false) {
     if (menu.hidden) return;
@@ -108,12 +134,29 @@
     if (!menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
     const mode = event.target.closest('[data-mode-set]');
     const lang = event.target.closest('[data-lang-set]');
+    if (event.target.closest('[data-about]') && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      closeMenu(true);
+      about.showModal();
+    }
     if (mode) setMode(mode.dataset.modeSet);
     if (lang) setLanguage(lang.dataset.langSet);
   });
   document.addEventListener('focusin', (event) => {
     if (!menu.contains(event.target) && event.target !== toggle && menu.classList.contains('open'))
       closeMenu();
+  });
+
+  about.querySelector('[data-close]').addEventListener('click', () => about.close());
+  about.addEventListener('click', (event) => {
+    const b = about.getBoundingClientRect();
+    if (
+      event.clientX < b.left ||
+      event.clientX > b.right ||
+      event.clientY < b.top ||
+      event.clientY > b.bottom
+    )
+      about.close();
   });
 
   let index,
@@ -126,6 +169,7 @@
     zh: link.dataset.navZh || 'GitHub',
     en: link.dataset.navEn || 'GitHub',
     url: link.getAttribute('href'),
+    run: link.hasAttribute('data-about') ? () => about.showModal() : undefined,
     meta: 'ROUTE'
   }));
   const controls = [
@@ -213,6 +257,7 @@
   }
   function openDialog() {
     if (dialog.open) return;
+    if (about.open) about.close();
     opener = menu.contains(document.activeElement) ? toggle : document.activeElement;
     closeMenu();
     dialog.showModal();
@@ -268,18 +313,6 @@
       run(selected);
     }
   });
-  document.querySelector('[data-copy]')?.addEventListener('click', async (event) => {
-    const button = event.currentTarget;
-    try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-      button.textContent = '[ COPIED ]';
-    } catch {
-      button.textContent = english() ? 'Select the email to copy' : '可选中邮箱地址复制';
-    }
-    setTimeout(() => {
-      button.textContent = '[ COPY ]';
-    }, 1800);
-  });
   const progress = byId('reading-progress');
   if (progress) {
     const update = () => {
@@ -288,6 +321,7 @@
         'scaleX(' + (range > 0 ? Math.min(1, Math.max(0, scrollY / range)) : 1) + ')';
     };
     addEventListener('scroll', update, { passive: true });
+    update();
     new ResizeObserver(update).observe(document.body);
   }
   const toc = document.querySelector('.toc-panel');
@@ -308,6 +342,7 @@
       localize();
     } catch {}
   });
+  if (root.dataset.readingLang) save('lang', english() ? 'en' : 'zh');
   localize();
   applyMode(root.dataset.mode);
 })();
