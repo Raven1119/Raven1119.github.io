@@ -40,6 +40,8 @@ npm run new -- "第一篇研究手记"
 
 三篇项目手记在正文中用 `<!-- note-figure:lumina -->` 这样的标记嵌入交互图。标记名对应 `themes/fieldnotes/layout/_partial/figures/` 下的 `lumina.ejs`、`acrospire.ejs` 和 `relic.ejs`。构建时模板会插入完整的静态图文，浏览器脚本负责切换展示状态。
 
+封面曲面与四幅插图由同一个参数曲面渲染。运行 `node tools/render-plates.mjs` 可用 Playwright Chromium 重新生成三份 WebP 文件。日常构建直接使用 `source/images/` 中的成品。
+
 ### 英文版本
 
 翻译为可选的 Markdown 页面，放在 `source/en/notes/<slug>/index.md`，头部使用 `layout: translation`、`translation_of: <原文 slug>`、`title` 和 `summary`。发布后，文章页的 ZH / EN 按钮连接两个独立地址。只有原文的手记保留原文内容。下架原文也会从发布产物中移除对应的译文。

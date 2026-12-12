@@ -2,27 +2,26 @@
 const featured = posts.findOne({featured: true}) || posts.first();
 const translated = featured && note_english(featured);
 const count = String(posts.length).padStart(2,'0');
-%><section class="hero shell" aria-labelledby="hero-title">
+%><section class="hero" aria-labelledby="hero-title">
+  <%- partial('_partial/ornament') %>
   <div class="hero-copy">
-    <%- partial('_partial/ornament') %>
-    <div class="title-block">
-      <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark') %></h1>
-      <p class="masthead"><span lang="zh-CN">独立研究档案</span><i></i><span>Independent Research Archive</span></p>
+    <h1 id="hero-title"><span class="sr-only">Raven</span><%- partial('_partial/wordmark') %></h1>
+    <div class="masthead">
+      <span><%- tr('独立研究档案','Independent research') %></span>
+      <span>Independent <br>Research Archive</span>
     </div>
-    <svg class="etching" viewBox="0 0 460 124" fill="none" stroke="currentColor" aria-hidden="true"><use href="#rose" class="science-only"/><use href="#fold" class="ai-only"/></svg>
+  </div>
+  <div class="plate-label">
+    <span class="figure-id cipher">01</span>
+    <div><span class="science-only">Phase Lock</span><span class="ai-only">Sine Map</span></div>
+    <span class="science-only"><%- tr('同轴锁相',' ') %></span><span class="ai-only"><%- tr('正弦映射',' ') %></span>
   </div>
   <div class="hero-canvas-wrap">
     <canvas id="hero-canvas" tabindex="0" aria-label="十四路正弦波的相位同步 / Phase synchronization of fourteen sinusoids"></canvas>
   </div>
   <div class="rail">
-    <div class="plate-label">
-      <span class="figure-id cipher">FIG. 01</span>
-      <div><span class="science-only">Phase Lock</span><span class="ai-only">Sine Map</span></div>
-      <small class="science-only"><%- tr('同轴锁相',' ') %></small><small class="ai-only"><%- tr('正弦映射',' ') %></small>
-    </div>
     <div class="parameters">
-      <span class="science-only">N = 14</span><span class="ai-only">14 × 64</span>
-      <span id="metric"></span>
+      <span class="science-only">N = 14</span><span class="ai-only">14 × 64</span><span id="metric"></span>
     </div>
     <div class="meter">
       <canvas id="vector" aria-hidden="true"></canvas>
@@ -35,7 +34,7 @@ const count = String(posts.length).padStart(2,'0');
 </section>
 <div class="editions shell">
 <% if (featured) { %><section class="featured-wrap" aria-labelledby="featured-heading">
-  <div class="section-head"><h2 id="featured-heading">Featured<small><%- tr('本期研究',' ') %></small></h2>
+  <div class="section-head"><span class="figure-id cipher">02</span><h2 id="featured-heading"><span class="display-label">Featured</span><small><%- tr('本期研究',' ') %></small></h2>
     <span><%= date(featured.date,'YYYY.MM.DD') %></span></div>
   <article class="featured-card">
     <% if (featured.feature_label === 'PHASE DYNAMICS') { %>
@@ -50,7 +49,7 @@ const count = String(posts.length).padStart(2,'0');
   </article>
 </section><% } %>
 <section class="archive home-index" aria-labelledby="notes-index">
-  <div class="section-head"><h2 id="notes-index"><a href="<%= url_for('/archives/') %>">Index<small><%- tr('研究索引',' ') %></small></a></h2><span><a href="<%= url_for('/archives/') %>"><%- tr('全部','All') %> [<%= count %>] ↗</a></span></div>
+  <div class="section-head"><span class="figure-id cipher"><%= featured ? "03" : "02" %></span><h2 id="notes-index"><a href="<%= url_for('/archives/') %>"><span class="display-label">Index</span><small><%- tr('研究索引',' ') %></small></a></h2><span><a href="<%= url_for('/archives/') %>"><%- tr('全部','All') %> [<%= count %>] ↗</a></span></div>
   <%- partial('_partial/posts', {posts: posts.limit(6), offset: 0}) %>
 </section>
 </div>

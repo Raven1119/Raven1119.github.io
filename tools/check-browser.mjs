@@ -109,7 +109,11 @@ try {
     await page.waitForTimeout(380);
     await capture(page, device + '-home');
     const chart = page.locator('#hero-canvas');
+    const print = page.locator('.cover-art');
+    await print.locator('img.science-only').evaluate((img) => img.decode());
     if (!mobile) {
+      await print.hover();
+      await page.waitForFunction(() => document.querySelector('.hero').classList.contains('converged'));
       await chart.hover();
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) > 0.995);
       await chart.click();
@@ -122,6 +126,9 @@ try {
           '#hero-title',
           '.meter',
           '.plate-label > div',
+          '.cover-art',
+          '#featured-heading small',
+          '#notes-index small',
           '#metric',
           '#vector',
           '#hero-canvas',
@@ -141,6 +148,7 @@ try {
     assert.equal(await chart.getAttribute('data-fft-size'), '64');
     assert.equal(await page.locator('#meter-value').innerText(), '0.50000');
     await page.evaluate(() => window.scrollTo(0, 0));
+    await print.locator('img.ai-only').first().evaluate((img) => img.decode());
     await capture(page, device + '-ai');
     await chart.focus();
     await chart.press('ArrowRight');

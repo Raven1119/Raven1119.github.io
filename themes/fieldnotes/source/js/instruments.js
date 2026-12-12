@@ -17,7 +17,8 @@
     const home = (i - 6.5) * 0.189;
     return { home, x: home, v: 0 };
   });
-  const petals = document.querySelector('.petals');
+  const angles = hero.querySelector('.angles');
+  const print = hero.querySelector('.cover-art');
   let pointer,
     pinned = false,
     locked = false,
@@ -111,19 +112,31 @@
       meter.dataset.value = value;
       meter.innerHTML = value + '<small>%</small>';
     }
-    if (petals) {
-      const turn = Math.min(1, error / 1.23);
-      petals.setAttribute(
-        'transform',
-        'rotate(' + (1 - turn) * 93 + ') scale(1 ' + (0.28 + 0.72 * turn) + ')'
-      );
-    }
+    // The fourteen marks on the printed limb are the actual instantaneous phase offsets.
+    const marks = channels
+      .map(({ x }) => {
+        const x0 = Math.cos(x),
+          y0 = Math.sin(x);
+        return (
+          'M' +
+          (-328 * x0).toFixed(2) +
+          ' ' +
+          (328 * y0).toFixed(2) +
+          'l' +
+          (-11 * x0).toFixed(2) +
+          ' ' +
+          (11 * y0).toFixed(2)
+        );
+      })
+      .join('');
+    angles.setAttribute('d', marks);
+    hero.classList.toggle('converged', active);
     phasors(re, im);
     const small = w < 600,
       l = small ? 25 : 48,
       span = w - l - 8,
       y = h * 0.48,
-      a = h * 0.364;
+      a = Math.min(h * 0.364, y - 23, h - y - 29);
     const periods = small ? 1 : 2;
     const ink = '#0b1016',
       muted = '#55606b',
@@ -490,13 +503,18 @@
     }
     wake();
   }
-  function track(e) {
-    if (e.pointerType === 'touch') return;
-    const p = {
-      x: e.offsetX,
-      y: e.offsetY,
+  // The printed surface and the projection use the same normalised inspection coordinates.
+  function position(e) {
+    const box = e.currentTarget.getBoundingClientRect();
+    return {
+      x: ((e.clientX - box.left) / box.width) * canvas.clientWidth,
+      y: ((e.clientY - box.top) / box.height) * canvas.clientHeight,
       t: e.timeStamp
     };
+  }
+  function track(e) {
+    if (e.pointerType === 'touch') return;
+    const p = position(e);
     if (ai() && pointer && performance.now() - rupture > 670 && performance.now() - flip > 200) {
       const d = Math.hypot(p.x - pointer.x, p.y - pointer.y);
       if (d > 26 && d > 1.4 * (p.t - pointer.t)) inject(p.x);
@@ -504,22 +522,23 @@
     pointer = p;
     wake();
   }
-  canvas.addEventListener('pointermove', track);
-  canvas.addEventListener('pointerenter', track);
-  canvas.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'touch') return;
-    pointer = null;
-    wake();
-  });
-  canvas.addEventListener('click', (e) => {
-    const x = e.offsetX;
-    if (e.pointerType === 'touch' || !pointer) {
-      if (ai()) {
-        pointer = { x, y: e.offsetY, t: e.timeStamp };
-      } else pinned = !pinned;
-    }
-    inject(x);
-  });
+  for (const surface of [canvas, print]) {
+    surface.addEventListener('pointermove', track);
+    surface.addEventListener('pointerenter', track);
+    surface.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
+      pointer = null;
+      wake();
+    });
+    surface.addEventListener('click', (e) => {
+      const p = position(e);
+      if (e.pointerType === 'touch' || !pointer) {
+        if (ai()) pointer = p;
+        else pinned = !pinned;
+      }
+      inject(p.x);
+    });
+  }
   canvas.addEventListener('keydown', (e) => {
     if (ai() && e.key.startsWith('Arrow')) {
       e.preventDefault();
@@ -553,6 +572,7 @@
   document.addEventListener('modechange', () => {
     pinned = false;
     pointer = null;
+    hero.classList.remove('converged', 'pulse');
     rupture = pulse = -Infinity;
     cut = 0.5;
     flip = ai() && !motion.matches ? performance.now() : -Infinity;
@@ -568,5 +588,5 @@
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     wake();
-  }).observe(canvas);
+  }).observe(hero);
 })();

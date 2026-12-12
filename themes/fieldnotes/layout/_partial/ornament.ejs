@@ -1,26 +1,18 @@
-<svg class="etching" viewBox="0 0 460 124" fill="none" stroke="currentColor" aria-hidden="true">
-  <g id="engraving">
-    <g id="rose" stroke-width=".84" class="science-only">
-      <path d="M0 62H454M0 58L5 62 0 66M450 57L458 62 450 67Z"/>
-      <g transform="translate(218 62)">
-      <g class="petals">
-      <%for(let i=0;i<26;i++){%>
-      <ellipse rx="48" ry="18" transform="rotate(<%=i*180/26%>)"/>
-      <%}%>
-      </g><circle r="12"/><circle r="54"/>
-      <path d="M0-62V-49M0 62V49"/>
-      <%for(let i=0;i<24;i++){%>
-      <path d="M54 0H57" transform="rotate(<%=i*15%>)"/>
-      <%}%>
-      </g>
-      <%for(let i=-5;i<=5;i++){%>
-      <path d="M8 62Q156 <%=62+i*3%> 160 62 Q200 <%=62-i*7%> 218 62T275 62Q290 <%=62+i*3%> 447 62"/>
-      <%}%>
+<div class="cover-art" aria-hidden="true">
+  <svg viewBox="0 0 1440 760" fill="none" stroke="currentColor" class="bearing science-only">
+    <g stroke-width=".78" transform="translate(1056 373)">
+      <circle r="313"/>
+      <path d="M-439 310 420-296M-332 0H358M0-336V336"/>
+      <% for(let i=-72;i<=72;i++){ %>
+      <path opacity=".8" d="M-313 0h<%=i%9===0?-10:i%3===0?-5:-2.5%>" transform="rotate(<%=i%>)"/>
+      <% } %>
+      <path stroke-width="2" d="M-337-6V6m330-319h14m-14 626h14M313-6V6"/>
+      <path class="angles" stroke-width="2.5" />
     </g>
-    <g id="fold" stroke-width=".8" class="ai-only">
-       <% for(let i=-17;i<=17;i++){ const t=i/17, a=Math.cos(2.7*t); %>
-        <path d="M0 62L<%=170+112*t%> <%=62+49*t%> Q<%=200+180*a%> <%=62+75*a%> 454 62M455 62L<%=330-70*a%> <%=62-41*t%> Q<%=260+130*t%> <%=62-68*a%> 0 62"/>
-       <% } %>
-    </g>
-  </g>
-</svg>
+  </svg>
+  <div class="feather">
+    <img class="science-only" src="<%=url_for('/images/phase.webp')%>" alt="" fetchpriority="high" width="1960" height="1440">
+    <img class="ai-only torn" src="<%=url_for('/images/fault.webp')%>" alt="" width="1536" height="1118">
+    <img class="ai-only torn" src="<%=url_for('/images/fault.webp')%>" alt="" width="1536" height="1118">
+  </div>
+</div>
