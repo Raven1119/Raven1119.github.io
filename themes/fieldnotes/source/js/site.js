@@ -23,6 +23,7 @@
     } catch {}
   }
   function localize() {
+    document.querySelectorAll('.title-noise').forEach((node) => node.remove());
     const en = english();
     document.title = en ? titleEn : pageTitle;
     for (const [node, zh] of strings) node.textContent = en ? node.dataset.en : zh;
@@ -43,19 +44,12 @@
     localize();
   }
   function applyMode(mode) {
+    document.querySelectorAll('.title-noise').forEach((node) => node.remove());
     root.dataset.mode = mode;
     document.querySelector('meta[name="theme-color"]').content = mode === 'ai' ? '#050505' : '#f8f9fb';
     document
       .querySelectorAll('[data-mode-set]')
       .forEach((button) => button.setAttribute('aria-pressed', button.dataset.modeSet === mode));
-    const canvas = byId('hero-canvas');
-    if (canvas)
-      canvas.setAttribute(
-        'aria-label',
-        mode === 'ai'
-          ? '十四路正弦信号的非线性映射。方向键选择采样点，回车扰动。Nonlinear map of fourteen sinusoids. Arrow keys select samples, Enter perturbs the map.'
-          : '十四路模拟信号。移入或按回车以同步，点击扰动。Hover or press Enter to lock. Click to detune.'
-      );
     document.dispatchEvent(new Event('modechange'));
   }
   let shutterTimer;
@@ -107,6 +101,62 @@
   }
   document.addEventListener('pointerover', scramble);
   document.addEventListener('focusin', scramble);
+  // Use actual glyph positions so proportional Latin and wrapped Chinese lines never reflow.
+  function scrambleTitle(event) {
+    if (root.dataset.mode !== 'ai' || motion.matches || byId('mode-shutter').classList.contains('active'))
+      return;
+    const item = event.target.closest('.archive-row, .featured-copy h2 a, .article-header h1');
+    if (!item || item.contains(event.relatedTarget)) return;
+    const title = item.querySelector('.row-title') || item;
+    if (title.querySelector('.title-noise')) return;
+    const text = (title.querySelector('[data-en]') || title).firstChild;
+    if (!text || text.nodeType !== Node.TEXT_NODE) return;
+    const box = title.getBoundingClientRect();
+    const range = document.createRange();
+    const cells = [];
+    for (let i = 0; i < text.length; i++) {
+      if (/\s/.test(text.data[i])) continue;
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      if (width > 1) cells.push([x - box.x, y - box.y, width, height]);
+    }
+    const mask = document.createElement('canvas');
+    mask.className = 'title-noise';
+    mask.setAttribute('aria-hidden', 'true');
+    const d = Math.min(2, devicePixelRatio);
+    mask.width = Math.ceil(box.width * d);
+    mask.height = Math.ceil(box.height * d);
+    const c = mask.getContext('2d');
+    c.scale(d, d);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const style = getComputedStyle(title);
+    c.font = '600 ' + style.fontSize + ' ' + style.getPropertyValue('--mono');
+    const glyphs = '{}!%#≠/01<>+?';
+    title.append(mask);
+    let frame = 0;
+    function paint() {
+      if (frame >= 5 || motion.matches || !mask.isConnected || root.dataset.mode !== 'ai') {
+        mask.remove();
+        return;
+      }
+      c.clearRect(0, 0, box.width, box.height);
+      cells.forEach(([x, y, w, h], i) => {
+        if ((i * 17 + frame * 9) % 13 >= 9 - frame * 2) return;
+        c.fillStyle = '#050505';
+        c.fillRect(x, y, w, h);
+        c.fillStyle = (i + frame) % 5 === 0 ? '#ff2434' : '#fff';
+        c.fillText(glyphs[(i * 7 + frame * 3) % glyphs.length], x + w / 2, y + h / 2, w * 0.92);
+        if ((i + frame) % 4 === 0) c.fillRect(x - w * 0.32, y + h * 0.62, w * 1.5, 1.5);
+      });
+      frame++;
+      setTimeout(paint, 38);
+    }
+    paint();
+  }
+  document.addEventListener('pointerover', scrambleTitle);
+  document.addEventListener('focusin', scrambleTitle);
   let menuTimer;
   function closeMenu(restore = false) {
     if (menu.hidden) return;

@@ -12,22 +12,16 @@
   const origin = -0.52;
   const tau = Math.PI * 2;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-  const pad = (n) => String(n).padStart(2, '0');
   const channels = Array.from({ length: 14 }, (_, i) => {
     const home = (i - 6.5) * 0.189;
     return { home, x: home, v: 0 };
   });
-  const angles = hero.querySelector('.angles');
-  const print = hero.querySelector('.cover-art');
   let pointer,
     pinned = false,
     locked = false,
     phase = origin,
     probe = 0.5;
-  let pulse = -Infinity,
-    rupture = -Infinity,
-    cut = 0.5,
-    flip = -Infinity;
+  let pulse = -Infinity;
   let last,
     frame,
     visible = false;
@@ -84,13 +78,15 @@
       im = 0,
       error = 0;
     for (const [i, p] of channels.entries()) {
-      const drift = motion.matches ? 0 : 0.067 * Math.sin(phase * 1.65 + i * 0.49);
+      const drift = motion.matches
+        ? 0
+        : 0.072 * Math.sin(phase * 1.9 + i * 0.48) + p.home * 0.115 * Math.sin(phase * 2.3);
       const target = active ? 0 : p.home + drift,
         d = p.x - target,
         b = p.v + omega * d;
       p.x = target + (d + b * dt) * decay;
       p.v = (p.v - omega * b * dt) * decay;
-      if (motion.matches || Math.abs(p.x - target) + Math.abs(p.v) < 0.0004) {
+      if (motion.matches || Math.abs(p.x - target) + Math.abs(p.v) < 0.003) {
         p.x = target;
         p.v = 0;
       }
@@ -103,7 +99,7 @@
     locked = error === 0;
     const signal = now - pulse < 260 && !motion.matches;
     hero.classList.toggle('pulse', signal);
-    if (!motion.matches) phase = (phase - dt * 0.24) % tau;
+    if (!motion.matches) phase -= dt * 0.38;
     canvas.dataset.sync = r.toFixed(7);
     state.textContent = locked ? 'LOCKED' : active ? 'COUPLING' : 'DRIFT';
     metric.textContent = 'max |φ| = ' + error.toFixed(3) + ' rad';
@@ -112,27 +108,8 @@
       meter.dataset.value = value;
       meter.innerHTML = value + '<small>%</small>';
     }
-    // The fourteen marks on the printed limb are the actual instantaneous phase offsets.
-    const marks = channels
-      .map(({ x }) => {
-        const x0 = Math.cos(x),
-          y0 = Math.sin(x);
-        return (
-          'M' +
-          (-328 * x0).toFixed(2) +
-          ' ' +
-          (328 * y0).toFixed(2) +
-          'l' +
-          (-11 * x0).toFixed(2) +
-          ' ' +
-          (11 * y0).toFixed(2)
-        );
-      })
-      .join('');
-    angles.setAttribute('d', marks);
-    hero.classList.toggle('converged', active);
     phasors(re, im);
-    const small = w < 600,
+    const small = w < 540,
       l = small ? 25 : 48,
       span = w - l - 8,
       y = h * 0.48,
@@ -167,6 +144,12 @@
       line(c, w - 8, v, w - 8 + len, v, minor);
     }
     const at = (u, p) => y - Math.sin(periods * tau * u + phase + p) * a;
+    const sample = 0.5 + 0.44 * Math.sin(phase * 1.53);
+    const section = l + span * sample;
+    const graphite = c.createLinearGradient(section - span * 0.36, 0, section + span * 0.36, 0);
+    graphite.addColorStop(0, '#434f5b');
+    graphite.addColorStop(0.5, ink);
+    graphite.addColorStop(1, '#434f5b');
     // Once locked, only one curve is rasterised.
     const samples = Math.ceil(span / 1.5);
     for (let j = 0; j < (locked ? 1 : channels.length); j++) {
@@ -177,12 +160,23 @@
         const u = i / samples;
         c.lineTo(l + span * u, at(u, p.x));
       }
-      c.strokeStyle = signal && emphasis ? '#d31424' : ink;
-      c.globalAlpha = emphasis ? 1 : 0.19 + 0.73 * Math.pow(1 - Math.abs(j - 6.5) / 7, 1.2);
-      c.lineWidth = emphasis ? 2.05 : 1.15;
+      c.strokeStyle = emphasis ? (signal ? '#d31424' : ink) : graphite;
+      c.globalAlpha = emphasis ? 1 : 0.24 + 0.75 * Math.pow(1 - Math.abs(j - 6.5) / 7, 1.2);
+      c.lineWidth = emphasis ? 2.15 : 1.23;
       c.stroke();
     }
     c.globalAlpha = 1;
+    // A moving sampling section follows the real channel amplitudes.
+    if (!active && !motion.matches && !locked) {
+      c.fillStyle = ink;
+      for (const [j, p] of channels.entries()) {
+        c.globalAlpha = 0.34 + 0.66 * (1 - Math.abs(j - 6.5) / 7);
+        c.beginPath();
+        c.arc(section, at(sample, p.x), j === 6 ? 3.4 : 2, 0, tau);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+    }
     if (active) {
       const q = pointer ? clamp((pointer.x - l) / span, 0, 1) : 0.5;
       probe = motion.matches ? q : probe + (q - probe) * (1 - Math.exp(-14 * dt));
@@ -196,395 +190,291 @@
     return !motion.matches;
   }
 
-  // Keep the two views on the same basis. Sample each reference sinusoid
-  // and carry its complex Fourier coefficient into a recurrent sine map.
-  const n = 64,
-    depth = Math.log2(n),
-    frequency = 2;
-  const coefficients = channels.map(({ home }) => {
-    let data = Array.from({ length: n }, (_, i) => {
-      const k = parseInt(i.toString(2).padStart(depth, '0').split('').reverse().join(''), 2);
-      return [Math.sin((tau * frequency * k) / n + home + origin), 0];
-    });
-    for (let half = 1; half < n; half *= 2) {
-      const prev = data;
-      data = prev.map((_, i) => {
-        const k = i & ~half,
-          t = (-Math.PI * (i % half)) / half;
-        const [a, b] = prev[k],
-          [x, y] = prev[k + half],
-          sign = i & half ? -1 : 1;
-        return [
-          a + sign * (x * Math.cos(t) - y * Math.sin(t)),
-          b + sign * (x * Math.sin(t) + y * Math.cos(t))
-        ];
-      });
-    }
-    return data[frequency].map((v) => v / n);
-  });
-  canvas.dataset.fftSize = n;
-  const peak = Math.max(...coefficients.map((p) => Math.hypot(...p)));
-  const ca = Math.cos(2.55),
-    sa = Math.sin(2.55);
-  const red = '#ff2934';
-  function project(t, ch, side, jitter = 0) {
-    const [real, imag] = coefficients[ch];
-    const phaseAngle = tau * frequency * t + jitter;
-    const c = Math.cos(phaseAngle),
-      s = Math.sin(phaseAngle);
-    let a = 2 * (real * c - imag * s),
-      b = -2 * (real * s + imag * c);
-    // Four fixed recurrent layers; the input and quadrature start π/2 apart.
-    for (let k = 0; k < 4; k++) {
-      const x = Math.sin(-1.8 * b) + 0.94 * Math.cos(1.8 * a);
-      b = Math.sin(-2 * a) + 0.55 * Math.cos(2 * b);
-      a = x;
-    }
-    a += 1.22 * (2 * t - 1);
-    b += 0.2 * Math.sin(tau * frequency * t + origin);
-    const x = side * (a * ca - b * sa + 1.22);
-    return [x, a * sa + b * ca - 0.5 * Math.abs(x) - 0.145 * x];
-  }
-  // A fixed projection keeps every inspected sample in place on resize.
-  const mapX = (x) => 0.5 + 0.119 * x;
-  const mapY = (y) => 0.052 + (0.882 * (y + 4.12)) / 6.25;
-  let field,
-    selectedChannel = 6,
-    selectedNode = 24,
-    side = 1;
-  function expose(field, density, sampleCount) {
-    const { surface, exposed } = field;
-    const { width, height } = surface;
-    const ink = surface.getContext('2d');
-    const pixels = ink.createImageData(width, height);
-    const gain = (0.087 * width * height) / sampleCount;
-    const ramp = Array.from({ length: 128 }, (_, i) => Math.round(255 * (1 - Math.exp(-gain * i))));
-    for (let i = 0; i < density.length; i++) {
-      if (!density[i]) continue;
-      const k = 4 * i;
-      pixels.data[k] = pixels.data[k + 1] = pixels.data[k + 2] = 255;
-      pixels.data[k + 3] = ramp[Math.min(127, density[i])];
-    }
-    ink.putImageData(pixels, 0, 0);
-    const tint = exposed.getContext('2d');
-    tint.globalCompositeOperation = 'copy';
-    tint.drawImage(surface, 0, 0);
-    tint.globalCompositeOperation = 'source-in';
-    tint.fillStyle = red;
-    tint.fillRect(0, 0, width, height);
-  }
-  // Start with a sparse exposure. Integrate the remaining sub-samples
-  // between frames, never in the protocol switch's event handler.
-  function develop(w, h) {
-    const width = Math.round(w * Math.min(1.65, devicePixelRatio, 1800 / w)),
-      height = Math.round((width * h) / w);
-    const total = Math.ceil(clamp(width * height * 0.49, 75000, 360000));
-    const density = new Uint16Array(width * height);
-    const surface = document.createElement('canvas'),
-      exposed = document.createElement('canvas');
-    surface.width = exposed.width = width;
-    surface.height = exposed.height = height;
-    const markers = [];
-    for (const sign of [-1, 1]) {
-      for (let ch = 0; ch < channels.length; ch++) {
-        for (let i = 0; i < n; i++) {
-          const [a, b] = project(i / n, ch, sign);
-          markers.push({ ch, i, sign, x: w * mapX(a), y: h * mapY(b), a, b });
-        }
-      }
-    }
-    const next = { w, h, surface, exposed, markers };
-    field = next;
-    let seed = 110919,
-      count = 0;
-    const rand = () => {
-      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    function batch() {
-      if (next !== field) return;
-      const end = Math.min(total, count + 14000);
-      while (count < end) {
-        const [x, y] = project(rand(), count % channels.length, 1, 0.052 * (rand() - 0.5));
-        for (let sign = -1; sign <= 1; sign += 2) {
-          const spread = height * 0.108 * rand() ** 4;
-          const xx = Math.floor(width * mapX(x * sign) + spread * (rand() - 0.5));
-          const yy = Math.floor(height * mapY(y + (sign === 1 ? 0 : 0.29 * x)) + spread * (rand() - 0.5));
-          if (xx >= 0 && xx < width && yy >= 0 && yy < height) density[yy * width + xx]++;
-        }
-        count++;
-      }
-      if (count === total || (ai() && !next.ready)) {
-        expose(next, density, count);
-        next.ready = true;
-        if (ai()) wake();
-      }
-      if (count < total) setTimeout(batch, 5);
-    }
-    batch();
-  }
-  function probeMap(c, w, h) {
-    let pick;
-    if (pointer) {
-      let best = Infinity;
-      for (const point of field.markers) {
-        const score = (point.x - pointer.x) ** 2 + (point.y - pointer.y) ** 2;
-        if (score < best) {
-          best = score;
-          pick = point;
-        }
-      }
-      selectedChannel = pick.ch;
-      selectedNode = pick.i;
-      side = pick.sign;
-    } else {
-      pick = field.markers.find((p) => p.ch === selectedChannel && p.i === selectedNode && p.sign === side);
-    }
-    const { x, y, a, b } = pick;
-    const radius = w < 550 ? 13 : 20;
-    // Trace an interval of the selected input along the same mapping.
-    c.beginPath();
-    for (let j = -40; j <= 40; j++) {
-      const t = (pick.i + j / 64) / n;
-      if (t < 0 || t > 1) continue;
-      const [u, v] = project(t, pick.ch, pick.sign);
-      c.lineTo(w * mapX(u), h * mapY(v));
-    }
-    c.strokeStyle = red;
-    c.lineWidth = 1.25;
-    c.stroke();
-    c.save();
-    c.beginPath();
-    c.rect(x - radius, y - radius, radius * 2, radius * 2);
-    c.clip();
-    c.drawImage(field.exposed, 0, 0, w, h);
-    c.restore();
-    c.lineWidth = 1.3;
-    c.strokeStyle = red;
-    for (const k of [-1, 1])
-      for (const m of [-1, 1]) {
-        const d = x + k * radius,
-          e = y + m * radius;
-        line(c, d - k * 7, e, d, e, red, 1.45);
-        line(c, d, e, d, e - m * 7, red, 1.45);
-      }
-    c.fillStyle = red;
-    c.fillRect(x - 2.5, y - 2.5, 5, 5);
-    const txt = 'φ' + pad(pick.ch + 1) + ' / ' + pad(pick.i) + '   ' + a.toFixed(3) + '  ' + b.toFixed(3);
-    const width = c.measureText(txt).width + 15;
-    const tx = clamp(x + (x > w * 0.5 ? -width - radius - 9 : radius + 9), 0, w - width);
-    const ty = clamp(y + (y > h * 0.5 ? -radius - 11 : radius - 9), 0, h - 20);
-    line(c, x, y, tx + width / 2, ty + 10, red);
-    c.fillStyle = '#fff';
-    c.fillRect(tx, ty, width, 20);
-    c.textAlign = 'center';
-    c.fillStyle = '#050505';
-    c.fillText(txt, tx + width / 2, ty + 10);
-    canvas.dataset.selection = pad(pick.ch + 1) + '/' + pad(pick.i);
-  }
-  function tear(c, w, h, power) {
-    const { surface, exposed } = field;
-    const split = clamp(cut, 0.04, 0.96);
-    const scale = surface.height / h;
-    c.save();
-    for (const sign of [-1, 1]) {
-      const start = sign < 0 ? 0 : split,
-        span = sign < 0 ? split : 1 - split;
-      let y = 0;
-      for (let i = 0; y < h; i++) {
-        const height = Math.min(h - y, 1 + ((i * i * 17 + 3 * i + 5) % 29));
-        const wave = Math.cos(i * 4.52);
-        const dx = sign * w * power * (0.038 + 0.11 * wave ** 6);
-        const dy = sign * power * h * 0.075 * Math.sin(2.6 * i);
-        const src = power > 0.12 && (i % 13 === 0 || i % 17 === 4) ? exposed : surface;
-        c.drawImage(
-          src,
-          start * surface.width,
-          y * scale,
-          span * surface.width,
-          height * scale,
-          start * w + dx,
-          y + dy,
-          w * span,
-          height
-        );
-        if (power > 0.14 && i % 11 === 3) {
-          c.fillStyle = red;
-          c.fillRect(split * w + dx, y + dy, sign * power * w * 0.17, 2);
-        }
-        y += height;
-      }
-    }
-    // Let the actual sampled trajectories escape the slice plane along
-    // different depth axes, then return each to its own projected address.
-    for (const p of field.markers) {
-      const x = p.x / w,
-        y = p.y / h;
-      const strength = power * (0.16 + 0.84 * Math.exp(-13 * (x - split) ** 2));
-      const z = Math.sin(1.37 * p.ch + 2.27 * p.i);
-      const reach = strength * (0.11 + 0.2 * Math.abs(z));
-      const dx = (x < split ? -1 : 1) * w * reach;
-      const dy = h * (y - 0.5 + z * 0.72) * reach;
-      c.fillStyle = p.ch === selectedChannel ? red : '#fff';
-      c.globalAlpha = Math.min(1, 4 * strength) * (0.38 + 0.55 * Math.abs(z));
-      c.fillRect(x * w + dx, y * h + dy, p.i % 8 === 0 ? 1 + dx * 0.07 : 1.35, 1.2);
-    }
-    c.restore();
-  }
-  function phaseMap(c, w, h, now) {
-    const impact = motion.matches ? 0 : clamp(1 - (now - rupture) / 625, 0, 1) ** 2.3;
-    const enter = motion.matches ? 0 : clamp(1 - (now - flip) / 185, 0, 1);
-    const active = !!pointer || pinned;
-    if (field.ready && (impact > 0.003 || enter > 0)) tear(c, w, h, impact || enter);
-    else {
-      c.drawImage(field.surface, 0, 0, w, h);
-      if (active) probeMap(c, w, h);
-    }
-    metric.textContent = active
-      ? 'φ' + pad(selectedChannel + 1) + ' / n = ' + pad(selectedNode)
-      : 'k = 2   /   4 LAYERS';
-    state.textContent = impact > 0.003 ? 'SPLIT' : active ? 'LOCKED' : 'DFT';
-    hero.classList.toggle('pulse', impact > 0.003);
-    if (meter.dataset.value !== 'fft') {
-      meter.textContent = peak.toFixed(5);
-      meter.dataset.value = 'fft';
-    }
-    const f = fit(vector);
-    if (f) {
-      const { c, w, h } = f;
-      for (let j = 0; j < coefficients.length; j++) {
-        const [re] = coefficients[j];
-
-        const x = ((j + 0.5) * w) / coefficients.length;
-        const len = h * (0.16 + 1.1 * Math.abs(re));
-        line(
-          c,
-          x,
-          h * 0.5 - len * 0.5,
-          x,
-          h * 0.5 + len * 0.5,
-          active && j === selectedChannel ? red : '#fff',
-          w / 27
-        );
-      }
-    }
-    return impact > 0 || enter > 0;
-  }
   function wake() {
-    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(paint);
+    if (!frame && visible && !document.hidden && !ai()) frame = requestAnimationFrame(paint);
   }
   function paint(now) {
     frame = 0;
-    if (!visible || document.hidden) return;
-    const dark = ai();
-    if (!dark && !motion.matches && !pointer && !pinned && now - last < 29 && now - pulse > 480) {
+    if (!visible || document.hidden || ai()) return;
+    if (!motion.matches && !pointer && !pinned && now - last < 29 && now - pulse > 480) {
       wake();
       return;
     }
     const f = fit(canvas);
     if (!f) return;
-    if (!field || field.w !== f.w || field.h !== f.h) develop(f.w, f.h);
     const dt = clamp((now - (last ?? now)) / 1000, 0, 0.06);
     last = now;
-    if ((dark ? phaseMap : waves)(f.c, f.w, f.h, now, dt)) wake();
+    if (waves(f.c, f.w, f.h, now, dt)) wake();
   }
-  function inject(x) {
+  function excite() {
     if (!motion.matches) {
-      if (ai()) {
-        cut = x / canvas.clientWidth;
-        rupture = performance.now();
-        canvas.dataset.fractures = String(Number(canvas.dataset.fractures || 0) + 1);
-      } else {
-        pulse = performance.now();
-        channels.forEach((p, i) => {
-          p.v += p.home * 25 + Math.sin(i * 3.9) * 3;
-        });
-      }
+      pulse = performance.now();
+      channels.forEach((p, i) => {
+        p.v += p.home * 25 + Math.sin(i * 3.9) * 3;
+      });
     }
     wake();
-  }
-  // The printed surface and the projection use the same normalised inspection coordinates.
-  function position(e) {
-    const box = e.currentTarget.getBoundingClientRect();
-    return {
-      x: ((e.clientX - box.left) / box.width) * canvas.clientWidth,
-      y: ((e.clientY - box.top) / box.height) * canvas.clientHeight,
-      t: e.timeStamp
-    };
   }
   function track(e) {
     if (e.pointerType === 'touch') return;
-    const p = position(e);
-    if (ai() && pointer && performance.now() - rupture > 670 && performance.now() - flip > 200) {
-      const d = Math.hypot(p.x - pointer.x, p.y - pointer.y);
-      if (d > 26 && d > 1.4 * (p.t - pointer.t)) inject(p.x);
-    }
-    pointer = p;
+    pointer = { x: e.offsetX };
     wake();
   }
-  for (const surface of [canvas, print]) {
-    surface.addEventListener('pointermove', track);
-    surface.addEventListener('pointerenter', track);
-    surface.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'touch') return;
+  canvas.addEventListener('pointerenter', track);
+  canvas.addEventListener('pointermove', track);
+  canvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'touch') {
       pointer = null;
       wake();
-    });
-    surface.addEventListener('click', (e) => {
-      const p = position(e);
-      if (e.pointerType === 'touch' || !pointer) {
-        if (ai()) pointer = p;
-        else pinned = !pinned;
-      }
-      inject(p.x);
-    });
-  }
-  canvas.addEventListener('keydown', (e) => {
-    if (ai() && e.key.startsWith('Arrow')) {
-      e.preventDefault();
-      pinned = true;
-      pointer = null;
-      selectedChannel = clamp(
-        selectedChannel + Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'),
-        0,
-        channels.length - 1
-      );
-      selectedNode = clamp(
-        selectedNode + Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp'),
-        0,
-        n - 1
-      );
-      wake();
-      return;
     }
+  });
+  canvas.addEventListener('click', (e) => {
+    if (e.pointerType === 'touch' || !pointer) pinned = !pinned;
+    excite();
+  });
+  canvas.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       pinned = !pinned;
-      if (ai() || !pinned) inject(canvas.clientWidth / 2);
-      wake();
+      if (!pinned || pointer) excite();
+      else wake();
     }
   });
   canvas.addEventListener('blur', () => {
     pinned = false;
-    pointer = null;
     wake();
   });
-  document.addEventListener('modechange', () => {
+
+  const fault = hero.querySelector('.fault');
+  const image = fault.querySelector('img');
+  const overlay = document.getElementById('claws');
+  const red = '#ff1727';
+  let strike = -Infinity,
+    entrance = -Infinity,
+    slashFrame,
+    previous,
+    originY = 0.5,
+    hit = 0;
+  // Three independently timed cuts, each following a curved path across the original print.
+  // Draw the displaced strips from the source texture so the grain separates at the cut edges.
+  function scratch(c, w, h, elapsed) {
+    const close = clamp((elapsed - 295) / 335, 0, 1);
+    const power = (1 - close) ** 2;
+    const slice = clamp(elapsed / 108, 0, 1) * power;
+    const center = (originY - 0.5) * 0.18;
+    const cuts = [-1, 0, 1].map((side, i) => {
+      const progress = clamp((elapsed - i * 41) / 195, 0, 1);
+      const tip = 1 - (1 - progress) ** 2;
+      const points = [];
+      for (let j = 0; j <= 112; j++) {
+        const u = j / 112;
+        const x = w * (1.035 - u * (0.932 - 0.062 * side));
+        const spine = 0.102 + 0.796 * u - 0.092 * Math.sin(Math.PI * u) + center + side * (0.152 - 0.062 * u);
+        const width =
+          power *
+          (i === 1 ? 1.16 : 0.93) *
+          (1.4 - 0.85 * u) *
+          Math.max(0, Math.min(1, (tip - u) * 9)) *
+          Math.sin(u * Math.PI) ** 1.12;
+        const chip = Math.sin(j * j * 7.12 + i * 93) * 0.0027;
+        points.push([x, h * (spine + width * chip), h * width]);
+      }
+      return points;
+    });
+    // The advancing front confines shear to the part of the image already torn.
+    c.save();
+    const left = w * (1.18 - 1.42 * (1 - (1 - clamp(elapsed / 245, 0, 1)) ** 2));
+    c.beginPath();
+    c.moveTo(w, 0);
+    for (let i = 0; i <= 48; i++) {
+      c.lineTo(left + w * ((i / 48 - 0.5) * 0.31 + 0.025 * Math.sin(i * i * 4.75)), (h * i) / 48);
+    }
+    c.lineTo(w, h);
+    c.clip();
+    c.fillStyle = '#050505';
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) {
+      const boundary = cuts[i] || [
+        [w * 1.1, h * 1.1],
+        [-w * 0.1, h * 1.1]
+      ];
+      const upper = cuts[i - 1] || [
+        [w * 1.1, -h * 0.1],
+        [-w * 0.1, -h * 0.1]
+      ];
+      c.save();
+      c.beginPath();
+      for (const [x, y] of boundary) c.lineTo(x, y);
+      for (let j = upper.length - 1; j >= 0; j--) c.lineTo(upper[j][0], upper[j][1]);
+      c.clip();
+      const shift = [-0.026, 0.068, -0.059, 0.024][i] * slice;
+      c.drawImage(image, shift * w, (i - 1.5) * 0.045 * h * slice, w, h);
+      c.restore();
+    }
+    c.restore();
+    for (const [i, points] of cuts.entries()) {
+      for (const [top, bottom, color] of [
+        [-0.043, 0.049, '#050505'],
+        [-0.046, -0.041, '#fff'],
+        [-0.027, 0.007, red]
+      ]) {
+        c.beginPath();
+        for (const [x, y, a] of points) c.lineTo(x, y + a * top);
+        for (let j = points.length - 1; j >= 0; j--) {
+          const [x, y, a] = points[j];
+          c.lineTo(x, y + a * bottom);
+        }
+        c.fillStyle = color;
+        c.fill();
+      }
+      for (const [j, [x, y, a]] of points.entries()) {
+        if (!a || j % 3 === 0) continue;
+        const d = Math.sin(j * 17.9 + i * 3.8);
+        // Granular burr on the leading edge inherits the ink of the cover.
+        for (let k = 0; k < 12; k++) {
+          const seed = j * 29.7 + k * k * 13.6 + i;
+          const depth = Math.sin(seed) * Math.sin(seed * 3);
+          c.fillStyle = k % 4 ? '#fff' : red;
+          c.fillRect(
+            x + w * 0.012 * Math.cos(seed * 1.7),
+            y - a * (0.046 + depth ** 3 * 0.061),
+            1 + Math.abs(d),
+            1
+          );
+        }
+        c.fillStyle = j % 4 === 0 ? '#fff' : red;
+        c.fillRect(
+          x,
+          y + (d < 0 ? -1 : 1) * a * (0.049 + d ** 6 * 0.11),
+          d ** 5 * a * 0.21 + 1,
+          Math.max(1, h * 0.002)
+        );
+      }
+    }
+  }
+  function renderCut(now) {
+    slashFrame = 0;
+    if (!ai() || motion.matches || document.hidden) {
+      stopCut();
+      return;
+    }
+    const elapsed = now - strike,
+      time = now - entrance;
+    const tearing = elapsed < 630;
+    if (!tearing && time >= 140) {
+      stopCut();
+      return;
+    }
+    const f = fit(overlay);
+    if (!f) return;
+    const { c, w, h } = f;
+    if (tearing) scratch(c, w, h, elapsed);
+    // A short local horizontal dropout on entry and on impact, never during idle reading.
+    const d = tearing ? elapsed - 128 : time;
+    if (d >= 0 && d < 140) {
+      const step = Math.floor(d / 32);
+      for (let i = 0; i < 9; i++) {
+        const y = ((hit + 0.5 * Math.sin(i * 17 + step * 3.25) + 1) % 1) * 0.97;
+        const height = ((i % 3) + 1) * 0.006;
+        const shift = (i % 2 ? 1 : -1) * (1 - d / 140) * w * (0.05 + i * 0.009);
+        c.drawImage(
+          image,
+          0,
+          image.naturalHeight * y,
+          image.naturalWidth,
+          image.naturalHeight * height,
+          shift,
+          y * h,
+          w,
+          height * h
+        );
+        if (i === 2) {
+          c.fillStyle = red;
+          c.fillRect(w * 0.1 + shift, y * h, w * 0.25, 1.5);
+        }
+      }
+    }
+    slashFrame = requestAnimationFrame(renderCut);
+  }
+  // Only the torn horizontal bands of the lettering move. The masthead stays anchored.
+  function splitType() {
+    const letters = hero.querySelector('#hero-title .wordmark');
+    const strip = letters.cloneNode(true);
+    strip.classList.add('split-type');
+    letters.after(strip);
+    strip
+      .animate(
+        [
+          { clipPath: 'inset(24% 0 68%)', transform: 'translateX(-4%)' },
+          { clipPath: 'inset(67% 0 17%)', transform: 'translateX(8%)' },
+          { clipPath: 'inset(45% 0 51%)', transform: 'translateX(-6%)' },
+          { clipPath: 'inset(32% 0 68%)', transform: 'none' }
+        ],
+        { delay: 95, duration: 148, easing: 'steps(1)', fill: 'forwards' }
+      )
+      .finished.then(() => strip.remove());
+  }
+  function stopCut() {
+    cancelAnimationFrame(slashFrame);
+    slashFrame = 0;
+    strike = entrance = -Infinity;
+    if (overlay.width > 0) overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+    hero.querySelector('.split-type')?.remove();
+  }
+  function trigger(e, tear) {
+    if (!ai() || motion.matches || !image.naturalWidth) return;
+    const y = e ? clamp(e.offsetY / fault.clientHeight, 0, 1) : 0.5;
+    const now = performance.now();
+    if (tear) {
+      if (now - strike < 250) return;
+      strike = now;
+      originY = y;
+      fault.dataset.fractures = String(Number(fault.dataset.fractures || 0) + 1);
+      splitType();
+    } else {
+      if (now - strike < 650 || now - entrance < 350) return;
+      entrance = now;
+    }
+    hit = y;
+    if (!slashFrame) slashFrame = requestAnimationFrame(renderCut);
+  }
+  fault.addEventListener('pointerenter', (e) => {
+    previous = null;
+    if (e.pointerType !== 'touch') trigger(e, false);
+  });
+  fault.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    if (previous) {
+      const speed = Math.hypot(e.clientX - previous.clientX, e.clientY - previous.clientY);
+      if (speed > 18 && speed > 1.25 * (e.timeStamp - previous.timeStamp) && performance.now() - strike > 730)
+        trigger(e, true);
+    }
+    previous = e;
+  });
+  fault.addEventListener('click', (e) => trigger(e, true));
+  fault.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) trigger(null, true);
+    }
+  });
+  function resetView() {
     pinned = false;
     pointer = null;
-    hero.classList.remove('converged', 'pulse');
-    rupture = pulse = -Infinity;
-    cut = 0.5;
-    flip = ai() && !motion.matches ? performance.now() : -Infinity;
     last = undefined;
+    pulse = -Infinity;
+    hero.classList.remove('pulse');
+    stopCut();
     wake();
+  }
+  document.addEventListener('modechange', resetView);
+  motion.addEventListener('change', resetView);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopCut();
+    else wake();
   });
-  motion.addEventListener('change', wake);
-  document.addEventListener('visibilitychange', wake);
   document.fonts.ready.then(wake);
-  const sizes = new ResizeObserver(wake);
-  sizes.observe(vector);
-  sizes.observe(canvas);
+  new ResizeObserver(wake).observe(canvas);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     wake();

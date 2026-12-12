@@ -41,134 +41,15 @@
     }
     return { c, w, h, fg, mid, rule, line, label };
   }
-  function featured(canvas) {
-    let elapsed = 0,
-      previous,
-      visible = false,
-      request = 0,
-      over = false,
-      x = 0.46,
-      detune = 0.72,
-      until = -Infinity;
-    function wake() {
-      if (visible && !request && !document.hidden) request = requestAnimationFrame(draw);
-    }
-    function draw(now) {
-      request = 0;
-      if (document.hidden) return;
-      const dt = clamp((now - (previous ?? now)) / 1000, 0, 0.08);
-      elapsed += dt;
-      previous = now;
-      const { c, w, h, fg, line, label } = plot(canvas);
-      const dark = ai(),
-        pulse = now < until;
-      const target = pulse
-        ? 1.46
-        : over
-          ? 0.25 + x * 1.15
-          : dark || motion.matches
-            ? 0.72
-            : 0.72 + 0.09 * Math.sin(elapsed * 0.58);
-      detune = dark || motion.matches ? target : detune + (target - detune) * (1 - Math.exp(-8 * dt));
-      canvas.dataset.detuning = detune.toFixed(4);
-      canvas.dataset.fractureActive = Number(pulse && dark);
-      const top = 40,
-        bot = h - 26,
-        left = 26,
-        right = w - 12,
-        span = right - left;
-      const y = (phi) => bot - ((phi + pi) * (bot - top)) / (4 * pi);
-      label('φ(t)  /  K = 1', 0, 14);
-      label('Δω = ' + detune.toFixed(3), w - 2, 14, 'right');
-      for (let i = -1; i <= 3; i++) {
-        label(['−π', '0', 'π', '2π', '3π'][i + 1], 0, y(i * pi) + 3);
-        line(left - 4, y(i * pi), left + 2, y(i * pi));
-      }
-      line(left, top, left, bot);
-      line(left, bot, right, bot);
-      for (let i = 0; i <= 6; i++) {
-        const xx = left + (span * i) / 6;
-        line(xx, bot, xx, bot + 5);
-        label(i === 6 ? '6 s' : String(i), xx, bot + 20, 'center');
-      }
-      c.save();
-      c.beginPath();
-      c.rect(left, top, span, bot - top);
-      c.clip();
-      // Both periods of the displayed domain have initial conditions.
-      const traces = w < 450 ? 64 : 100;
-      for (let j = 0; j <= traces; j++) {
-        let p = -pi + (2 * j * tau) / traces;
-        const weight = 0.5 + 0.5 * Math.cos((4 * pi * j) / traces);
-        c.beginPath();
-        c.moveTo(left, y(p));
-        for (let i = 1; i <= 240; i++) {
-          p = step(p, detune, 1, 1 / 40);
-          const offset =
-            pulse && dark && !motion.matches && i > 115
-              ? (Math.sign(j - traces / 2) * 14 * (until - now)) / 390
-              : 0;
-          c.lineTo(left + (span * i) / 240 + offset, y(p));
-        }
-        c.strokeStyle = dark && pulse && j % 7 === 0 ? '#ff2222' : fg;
-        c.globalAlpha = j % (traces / 4) === 0 ? 1 : 0.22 + 0.57 * weight;
-        c.lineWidth = j % (traces / 4) === 0 ? 1.8 : 0.88;
-        c.stroke();
-      }
-      c.restore();
-      if (!motion.matches && (!dark || pulse)) wake();
-    }
-    canvas.addEventListener('pointermove', (e) => {
-      over = true;
-      x = e.offsetX / canvas.clientWidth;
-      wake();
-    });
-    canvas.addEventListener('pointerleave', () => {
-      over = false;
-      wake();
-    });
-    function impulse() {
-      if (motion.matches) {
-        over = !over;
-        x = 1;
-      } else until = performance.now() + 390;
-      wake();
-    }
-    canvas.addEventListener('click', impulse);
-    canvas.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        impulse();
-      }
-    });
-    document.addEventListener('modechange', () => {
-      until = -Infinity;
-      if (!visible) draw(performance.now());
-      else wake();
-    });
-    motion.addEventListener('change', wake);
-    document.addEventListener('visibilitychange', wake);
-    document.fonts.ready.then(() => {
-      if (!visible) draw(performance.now());
-      else wake();
-    });
-    new ResizeObserver(wake).observe(canvas);
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      wake();
-    }).observe(canvas);
-  }
-
   function lab(box) {
     const get = (s) => box.querySelector(s),
-      canvas = get('canvas'),
-      bar = get('.lock-bar');
+      canvas = get('canvas');
     const en = document.documentElement.lang === 'en';
     const [delta, gain] = box.querySelectorAll('input');
     const states = en ? ['Stable', 'Critical', 'Slipping'] : ['稳定锁相', '临界', '相位滑移'];
     const values = new Float64Array(2401);
     let i = 480,
-      frozen = false,
+      lastTear = -Infinity,
       w,
       k;
     function solve(animate = true) {
@@ -185,36 +66,40 @@
           : critical
             ? 'φ* = π/2'
             : 'T = ' + (tau / Math.sqrt(w * w - k * k)).toFixed(4) + ' s';
+      const crossed = box.dataset.regime !== 'slip' && w > k;
       box.dataset.regime = r < 1 ? 'stable' : critical ? 'critical' : 'slip';
       box.dataset.risk = ai() && r >= 0.93 ? 'high' : 'low';
-      if (!frozen && ai() && w > k) {
-        frozen = true;
-        bar.hidden = false;
-        delta.disabled = gain.disabled = true;
-        if (animate && !motion.matches && !document.querySelector('.mode-shutter.active')) {
-          // Offset independent horizontal bands once. No temporal filters or page overlay.
-          for (let j = 0; j < 4; j++) {
-            const slice = document.createElement('canvas');
-            slice.width = canvas.width;
-            slice.height = canvas.height;
-            slice.style.clipPath = 'inset(' + (12 + j * 22) + '% 0 ' + (81 - j * 22) + '% 0)';
-            slice.getContext('2d').drawImage(canvas, 0, 0);
-            canvas.after(slice);
-            slice
-              .animate(
-                [
-                  { transform: 'translateX(0)' },
-                  { transform: 'translateX(' + (j % 2 ? -45 : 35) + 'px)' },
-                  { transform: 'none' }
-                ],
-                { duration: 180, easing: 'steps(3)' }
-              )
-              .finished.then(() => slice.remove());
-          }
+      inspect();
+      // Fire once per upward crossing. The live plot and both inputs remain interactive.
+      if (
+        crossed &&
+        animate &&
+        ai() &&
+        !motion.matches &&
+        !document.querySelector('.mode-shutter.active') &&
+        performance.now() - lastTear > 250
+      ) {
+        lastTear = performance.now();
+        // Offset independent horizontal bands once. No temporal filters or page overlay.
+        for (let j = 0; j < 4; j++) {
+          const slice = document.createElement('canvas');
+          slice.width = canvas.width;
+          slice.height = canvas.height;
+          slice.style.clipPath = 'inset(' + (12 + j * 22) + '% 0 ' + (81 - j * 22) + '% 0)';
+          slice.getContext('2d').drawImage(canvas, 0, 0);
+          canvas.after(slice);
+          slice
+            .animate(
+              [
+                { transform: 'translateX(0)' },
+                { transform: 'translateX(' + (j % 2 ? -45 : 35) + 'px)' },
+                { transform: 'none' }
+              ],
+              { duration: 180, easing: 'steps(3)' }
+            )
+            .finished.then(() => slice.remove());
         }
       }
-      box.dataset.frozen = String(frozen);
-      inspect();
     }
     function inspect() {
       const { c, w: width, h, fg, rule, line, label } = plot(canvas);
@@ -292,7 +177,6 @@
       get('[data-speed]').textContent = 'dφ/dt ' + speed.toFixed(3);
     }
     function select(e) {
-      if (frozen) return;
       const u = clamp((e.offsetX - 36) / (canvas.clientWidth - 52), 0, 1);
       if (e.offsetY > canvas.clientHeight / 2) i = Math.round(u * 2400);
       else {
@@ -310,7 +194,7 @@
     canvas.addEventListener('pointermove', select);
     canvas.addEventListener('pointerdown', select);
     canvas.addEventListener('keydown', (e) => {
-      if (!frozen && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
         i = clamp(i + (e.key === 'ArrowRight' ? 10 : -10), 0, 2400);
         inspect();
@@ -320,19 +204,15 @@
       delta.value = 0.75;
       gain.value = 1;
       i = 480;
-      delta.disabled = gain.disabled = frozen = false;
-      bar.hidden = true;
       solve();
     };
-    delta.oninput = gain.oninput = solve;
+    delta.oninput = gain.oninput = () => solve();
     box.hidden = false;
     solve();
     document.addEventListener('modechange', () => solve(false));
     new ResizeObserver(inspect).observe(canvas);
     document.fonts.ready.then(inspect);
   }
-  const tile = document.getElementById('phase-canvas');
-  if (tile) featured(tile);
   const box = document.querySelector('[data-lab]');
   if (box) lab(box);
 })();

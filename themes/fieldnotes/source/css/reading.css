@@ -422,22 +422,6 @@ dialog.command-overlay::backdrop {
 .lab[data-regime='critical'] [data-state] {
   color: var(--accent);
 }
-.lab .lock-bar {
-  position: absolute;
-  top: 52.7%;
-  width: 100%;
-  transform: translateY(-50%);
-  text-align: center;
-  background: var(--accent);
-  color: var(--bg);
-  padding: 2px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-.lab[data-frozen='true'] input {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 @media (max-width: 500px) {
   .lab {
     font-size: 10px;

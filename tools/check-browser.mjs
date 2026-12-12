@@ -49,7 +49,7 @@ async function fits(page) {
     const bad = [];
     if (document.documentElement.scrollWidth > width + 1) bad.push('document');
     for (const node of document.querySelectorAll(
-      '.hero-copy,.hero-canvas-wrap,.featured-copy,.article-column,.prose img,.row-title,.toc-panel,.site-header button,.article-header h1,.simple-view h1,.note-figure,.nf-diagram,.nf-values dd,.note-figure button'
+      '.hero-copy,.cover-art,.meter,.featured-copy,.article-column,.prose img,.row-title,.toc-panel,.site-header button,.article-header h1,.simple-view h1,.note-figure,.nf-diagram,.nf-values dd,.note-figure button'
     )) {
       const rect = node.getBoundingClientRect();
       if (rect.width && (rect.left < -1 || rect.right > width + 1)) bad.push(node.className || node.tagName);
@@ -109,12 +109,10 @@ try {
     await page.waitForTimeout(380);
     await capture(page, device + '-home');
     const chart = page.locator('#hero-canvas');
-    const print = page.locator('.cover-art');
-    await print.locator('img.science-only').evaluate((img) => img.decode());
+    assert.equal(await page.locator('#phase-canvas').count(), 0);
     if (!mobile) {
-      await print.hover();
-      await page.waitForFunction(() => document.querySelector('.hero').classList.contains('converged'));
       await chart.hover();
+      await page.waitForFunction(() => document.querySelector('#regime').textContent === 'LOCKED');
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) > 0.995);
       await chart.click();
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) < 0.99);
@@ -124,15 +122,10 @@ try {
         [
           '.site-header',
           '#hero-title',
-          '.meter',
-          '.plate-label > div',
+          '.plate-label',
           '.cover-art',
-          '#featured-heading small',
+          '#featured-heading',
           '#notes-index small',
-          '#metric',
-          '#vector',
-          '#hero-canvas',
-          '.rail',
           '.featured-copy',
           '.archive-row',
           '.footer'
@@ -145,32 +138,26 @@ try {
     await page.locator('[data-mode-set=ai]').click();
     await expectMode(page, 'ai');
     assert.deepEqual(await geometry(), before, 'Protocol switch moved the page');
-    assert.equal(await chart.getAttribute('data-fft-size'), '64');
-    assert.equal(await page.locator('#meter-value').innerText(), '0.50000');
+    assert.equal(await chart.isVisible(), false);
+    const fault = page.locator('.fault');
+    await page.mouse.move(2, 2);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await print.locator('img.ai-only').first().evaluate((img) => img.decode());
+    await fault.locator('img').evaluate((img) => img.decode());
     await capture(page, device + '-ai');
-    await chart.focus();
-    await chart.press('ArrowRight');
-    await page.waitForFunction(() => !!document.querySelector('#hero-canvas').dataset.selection);
-    const [channel, sample] = (await chart.getAttribute('data-selection')).split('/').map(Number);
-    assert.ok(channel > 0 && channel <= 14 && sample >= 0 && sample < 64);
-    await chart.press('ArrowDown');
-    await page.waitForFunction(
-      (index) => Number(document.querySelector('#hero-canvas').dataset.selection.split('/')[1]) === index,
-      sample + 1
+    await fault.press('Enter');
+    await page.waitForFunction(() => Number(document.querySelector('.fault').dataset.fractures) > 0);
+    const row = page.locator('.archive-row').first();
+    const title = row.locator('.row-title');
+    const text = await title.textContent();
+    assert.ok(
+      await row.evaluate((link) => {
+        link.focus();
+        return !!link.querySelector('.row-title .title-noise');
+      })
     );
-    await chart.press('Enter');
-    await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.fractures) > 0);
-    if (await page.locator('#phase-canvas').count()) {
-      const field = page.locator('#phase-canvas');
-      await field.scrollIntoViewIfNeeded();
-      await field.focus();
-      await field.press('Enter');
-      await page.waitForFunction(
-        () => document.querySelector('#phase-canvas').dataset.fractureActive === '1'
-      );
-    }
+    assert.equal(await title.textContent(), text);
+    await title.locator('.title-noise').waitFor({ state: 'detached' });
+    assert.equal(await title.textContent(), text);
     await openMenu(page);
     await page.locator('#menu-panel [data-about]').click();
     await page.locator('#about-overlay[open]').waitFor();
@@ -268,8 +255,19 @@ try {
       await page.locator('[data-mode-set=ai]').click();
       await expectMode(page, 'ai');
       await slider.fill('1.01');
-      assert.equal(await slider.isDisabled(), true);
-      assert.ok(await lab.locator('.lock-bar').isVisible());
+      const gain = lab.locator('input').nth(1);
+      assert.equal(await lab.getAttribute('data-regime'), 'slip');
+      assert.ok((await slider.isEnabled()) && (await gain.isEnabled()));
+      await slider.fill('1.25');
+      assert.match(await lab.locator('[data-result]').innerText(), /8\.3776/);
+      await gain.fill('1.25');
+      assert.equal(await lab.getAttribute('data-regime'), 'critical');
+      await gain.fill('1.5');
+      assert.equal(await lab.getAttribute('data-regime'), 'stable');
+      await slider.fill('1.75');
+      assert.equal(await lab.getAttribute('data-regime'), 'slip');
+      await slider.fill('0.75');
+      assert.equal(await lab.getAttribute('data-regime'), 'stable');
       await lab.locator('button').click();
       assert.equal(await slider.isDisabled(), false);
       assert.equal(await lab.getAttribute('data-regime'), 'stable');
@@ -308,6 +306,10 @@ try {
   await page.locator('[data-mode-set=ai]').click();
   assert.equal(await page.locator('.mode-shutter.active').count(), 0);
   await expectMode(page, 'ai');
+  await page.locator('.fault').press('Enter');
+  assert.equal(await page.locator('.fault').getAttribute('data-fractures'), null);
+  await page.locator('.archive-row').first().focus();
+  assert.equal(await page.locator('.title-noise').count(), 0);
   await page.locator('[data-mode-set=science]').click();
   for (const item of index.filter((entry) => entry.meta === 'NOTE')) {
     await goto(page, item.url);
@@ -320,25 +322,14 @@ try {
       0
     );
   }
-  // A static first frame may arrive before either instrument's normal metrics interval.
+  // Reduced motion still renders a complete first frame.
   const early = await quiet.newPage();
   monitor(early);
   await early.addInitScript(() => {
     performance.now = () => 40;
   });
   await goto(early, '/');
-  for (const [selector, metric] of [
-    ['#hero-canvas', 'sync'],
-    ['#phase-canvas', 'detuning']
-  ]) {
-    const canvas = early.locator(selector);
-    if (!(await canvas.count())) continue;
-    await canvas.scrollIntoViewIfNeeded();
-    await early.waitForFunction(
-      ([selector, metric]) => document.querySelector(selector).dataset[metric] !== undefined,
-      [selector, metric]
-    );
-  }
+  await early.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) > 0);
   await quiet.close();
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const noJs = await plain.newPage();
