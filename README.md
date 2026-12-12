@@ -42,6 +42,8 @@ npm run new -- "第一篇研究手记"
 
 运行 `node tools/render-plates.mjs` 可用 Playwright Chromium 重新生成 AI 封面 `source/images/fault.webp`。字标的切缝宽度跟随最大相位误差。锁相和撕裂事件用首页的 `data-imprint` 连接字标、编号与分隔线。
 
+顶栏、菜单、About 与页脚共用 `themes/fieldnotes/layout/_partial/mark.ejs` 的几何标记。首屏底纹和索引下方的两幅版画见[素材记录](docs/prints.md)。
+
 索引、文章扉页和分享封面共用 `themes/fieldnotes/layout/_partial/plate.ejs` 的几何路径，按尺寸选择线条密度。新增版画时，在 `source/_data/editions.json` 用文章 slug 登记固定版号和封面模式。未登记的文章使用通用封面。修改插图或中英文标题后，依次执行 `npm run build`、`node tools/render-covers.mjs` 和 `npm run build`，更新并检查中英文共用的 1200 × 630 分享图。
 
 ### 英文版本

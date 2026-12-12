@@ -1,3 +1,16 @@
-<svg class="mark" viewBox="0 0 50 40" aria-hidden="true" fill="currentColor">
-  <path d="M0 0H30L16 11ZM3 7 16 14 34 0 50 11 35 7 18 22ZM11 20 18 26 36 11 29 26 34 40 23 37Z"/>
+<% /* The spine shares the fourteen lines of the opening instrument. */ %>
+<svg class="mark" viewBox="-201 -1 435 216" fill="currentColor" aria-hidden="true">
+  <path d="M-193 24H71L32 63H-82L-42 110 -86 143ZM-34 200 96 120 39 200Z"/>
+  <path class="science-only compact-cut" d="M-34 119 136 5H225L-70 207Z"/>
+  <g class="science-only registration-cut">
+  <% for (let i=0; i<14; i++) {
+    const a=i/14, b=(i+.32+i*.049)/14;
+    const left = t => [Math.round(-34-36*t),Math.round(119+88*t)].join(' ');
+    const right = t => [Math.round(136+89*t),5].join(' ');
+  %><path d="M<%= left(a) %> <%= right(a) %> <%= right(b) %> <%= left(b) %>Z"/>
+  <% } %></g>
+  <g class="ai-only">
+    <path d="M-34 119 136 5H225L-57 161Z"/>
+    <path fill="#f20e1a" d="M-52 173 122 79 -81 215Z"/>
+  </g>
 </svg>

@@ -15,7 +15,7 @@ try {
   await page.goto(server.url);
   await page.addStyleTag({
     content:
-      '.site-header,.featured-copy,.editions{display:none} .hero{margin-top:45px} .footer{display:none}'
+      '.site-header,.featured-copy,.editions,.intaglio,.footer{display:none} .hero{margin-top:45px}'
   });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => +document.querySelector('#hero-canvas').dataset.sync > 0);

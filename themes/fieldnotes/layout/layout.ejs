@@ -85,6 +85,7 @@ const social = full_url_for('/images/' + cover + '.png');
   </div>
 </header>
 <nav class="menu-panel" id="menu-panel" aria-label="主导航 / Navigation" hidden>
+  <div class="impression" aria-hidden="true"><%- partial('_partial/mark') %></div>
   <% theme.navigation.forEach((item, index) => { %>
     <a href="<%= url_for(item.url) %>" <% if(item.url === '/about/') { %>data-about<% } %> data-nav-zh="<%= item.label %>" data-nav-en="<%= item.en %>" <% if (here === item.url) { %>aria-current="page"<% } %>><span class="cipher"><%= String(index + 1).padStart(2,'0') %> // <%= item.en %></span><small><%- tr(item.label,item.en) %></small></a>
   <% }); %>
@@ -93,7 +94,9 @@ const social = full_url_for('/images/' + cover + '.png');
 </nav>
 <noscript><nav class="no-script-nav"><% theme.navigation.forEach(item => { %><a href="<%= url_for(item.url) %>"><%= item.label %></a> <% }); %></nav></noscript>
 <main class="view active" id="main" tabindex="-1"><%- body %></main>
-<footer class="footer shell"><a class="colophon" aria-label="Raven" href="<%= url_for('/') %>"><%- partial('_partial/wordmark',{position:'footer'}) %><span>© <%= date(Date.now(), 'YYYY') %></span></a><div><a href="<%= url_for('/about/') %>" data-about>About</a><a href="<%= profile.github %>">GitHub ↗</a><a href="<%= url_for('/rss.xml') %>">RSS</a></div></footer>
+<footer class="footer shell"><a class="colophon" aria-label="Raven" href="<%= url_for('/') %>"><%- partial('_partial/wordmark',{position:'footer'}) %><span>© <%= date(Date.now(), 'YYYY') %></span></a>
+  <%- partial('_partial/mark') %>
+  <div><a href="<%= url_for('/about/') %>" data-about>About</a><a href="<%= profile.github %>">GitHub ↗</a><a href="<%= url_for('/rss.xml') %>">RSS</a></div></footer>
 <dialog id="about-overlay" aria-label="About">
   <div class="overlay-head"><span>About</span><button type="button" aria-label="关闭 / Close" data-close>[ × ]</button></div>
   <%- partial('_partial/about') %>

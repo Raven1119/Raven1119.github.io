@@ -55,3 +55,7 @@ const count = String(posts.length).padStart(2,'0');
     <%- partial('_partial/posts', {posts: posts.limit(6), offset: 0}) %>
   </section>
 </div>
+<div class="intaglio" aria-hidden="true">
+  <img data-print="science" src="<%= url_for('/images/interference.webp') %>" width="2172" height="724" loading="lazy" fetchpriority="low" decoding="async" alt="">
+  <img data-print="ai" src="<%= url_for('/images/rupture.webp') %>" width="2172" height="724" loading="lazy" fetchpriority="low" decoding="async" alt="">
+</div>

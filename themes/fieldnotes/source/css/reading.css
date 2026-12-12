@@ -16,9 +16,6 @@ html[data-mode='ai'] .science-only {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.footer {
-  align-items: baseline;
-}
 .footer div,
 .no-script-nav {
   display: flex;

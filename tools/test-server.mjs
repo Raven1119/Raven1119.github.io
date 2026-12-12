@@ -13,6 +13,7 @@ export async function servePages(directory = 'public') {
     '.xml': 'application/xml',
     '.svg': 'image/svg+xml',
     '.png': 'image/png',
+    '.webp': 'image/webp',
     '.woff2': 'font/woff2',
     '.woff': 'font/woff',
     '.txt': 'text/plain'

@@ -137,6 +137,8 @@ try {
           '#notes-index small',
           '.featured-copy',
           '.archive-row',
+          '.intaglio',
+          '.footer .mark',
           '.footer'
         ].map((selector) => {
           const rect = document.querySelector(selector)?.getBoundingClientRect();
@@ -179,6 +181,10 @@ try {
     assert.equal(await title.textContent(), text);
     await title.locator('.title-noise').waitFor({ state: 'detached' });
     assert.equal(await title.textContent(), text);
+    const prints = page.locator('.intaglio img');
+    await prints.first().scrollIntoViewIfNeeded();
+    assert.equal(await prints.count(), 2);
+    await prints.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     await openMenu(page);
     await page.locator('#menu-panel [data-about]').click();
     await page.locator('#about-overlay[open]').waitFor();
