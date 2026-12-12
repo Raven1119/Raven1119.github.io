@@ -116,6 +116,13 @@ try {
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) > 0.995);
       assert.equal(await page.locator('main').getAttribute('data-imprint'), 'lock');
       assert.ok(await page.locator('#hero-title .fused').isVisible());
+      assert.ok(
+        await chart.evaluate((el) => {
+          const now = Date.now();
+          return [now, now - 1000].some((t) => new Date(t).toTimeString().slice(0, 8) === el.dataset.time);
+        }),
+        'Locked hands should read the local time'
+      );
       await chart.click();
       await page.waitForFunction(() => Number(document.querySelector('#hero-canvas').dataset.sync) < 0.99);
     }
@@ -150,6 +157,16 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('.fault').dataset.fractures) > 0);
     assert.equal(await page.locator('main').getAttribute('data-imprint'), 'strike');
     assert.deepEqual(await geometry(), before, 'Tear moved the page');
+    if (!mobile) {
+      const timecode = page.locator('.timecode');
+      await timecode.waitFor({ state: 'visible' });
+      const stamp = await timecode.innerText();
+      await page.waitForFunction((value) => {
+        const next = document.querySelector('.timecode').textContent;
+        return next && next !== value;
+      }, stamp);
+      await timecode.waitFor({ state: 'hidden' });
+    }
     const row = page.locator('.archive-row').first();
     const title = row.locator('.row-title');
     const text = await title.textContent();
@@ -312,6 +329,7 @@ try {
   await expectMode(page, 'ai');
   await page.locator('.fault').press('Enter');
   assert.equal(await page.locator('.fault').getAttribute('data-fractures'), null);
+  assert.equal(await page.locator('.timecode').textContent(), '');
   assert.equal(await page.locator('main').getAttribute('data-imprint'), null);
   await page.locator('.archive-row').first().focus();
   assert.equal(await page.locator('.title-noise').count(), 0);

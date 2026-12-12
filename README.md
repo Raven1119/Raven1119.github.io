@@ -36,7 +36,7 @@ npm run new -- "第一篇研究手记"
 
 用 `npx hexo new draft "标题"` 创建草稿。`npm run dev -- --draft` 可以预览草稿，用 `npx hexo publish "标题"` 将它转为正式文章。
 
-首页两种模式共用圆面构图。SCIENCE 的 14 路正弦信号在临界阻尼下同步，圆盘上的相量和与读数由同一组相位计算。AI 沿三条弧线分割并错移红色圆面。开场自动执行一次，可随时用指针或键盘接管。启用减弱动画后跳过开场。交互逻辑在 `themes/fieldnotes/source/js/instruments.js`。锁相文章用 `themes/fieldnotes/source/js/phase.js` 独立求解常失谐模型，越过临界点时两个滑块仍可连续调节。锁相文章的中英文文件均须保留 `lab: true` 和 `<!-- note-figure:phase -->`。文章边注使用 `margin` 和 `margin_label`。
+首页两种模式共用圆面构图。SCIENCE 的 14 路正弦信号在临界阻尼下同步，14 根指针随相位误差收敛为当地时间。首屏和空闲时的整分钟会短暂自动锁相。AI 的四段刻度以不同的速度和方向运动，移入圆面冻结，点击或按回车倒放 3.2 秒。封面内近期的指针坐标只在当前页面内存中短暂保留，离开首屏或切换主题时清除。减弱动画模式跳过开场和倒放。交互逻辑在 `themes/fieldnotes/source/js/instruments.js`。锁相文章用 `themes/fieldnotes/source/js/phase.js` 独立求解常失谐模型，越过临界点时两个滑块仍可连续调节。锁相文章的中英文文件均须保留 `lab: true` 和 `<!-- note-figure:phase -->`。文章边注使用 `margin` 和 `margin_label`。
 
 三篇项目手记在正文中用 `<!-- note-figure:lumina -->` 这样的标记嵌入交互图。标记名对应 `themes/fieldnotes/layout/_partial/figures/` 下的 `lumina.ejs`、`acrospire.ejs` 和 `relic.ejs`。构建时模板会插入完整的静态图文，浏览器脚本负责切换展示状态。
 

@@ -422,7 +422,7 @@ html[data-mode='science'] :is(.coupled, .brand, .colophon) .register,
   top: 4.45cqw;
   left: var(--edge);
   width: 61.75cqw;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
 }
 #hero-title .science-only {
@@ -466,7 +466,8 @@ html:lang(en) .masthead br {
   position: absolute;
   inset: 0;
 }
-#vector {
+#vector,
+#hands {
   position: absolute;
   top: var(--disc-y);
   left: var(--disc-x);
@@ -476,6 +477,20 @@ html:lang(en) .masthead br {
   clip-path: circle(50%);
   cursor: crosshair;
   touch-action: pan-y;
+}
+#hands,
+#replay {
+  pointer-events: none;
+}
+html[data-mode='science'] #hands {
+  z-index: 3;
+}
+#replay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
 }
 #hero-canvas {
   position: absolute;
@@ -533,7 +548,29 @@ html:lang(en) .masthead br {
   position: absolute;
   inset: 0;
   outline-offset: -2px;
-  isolation: isolate;
+}
+#claws {
+  z-index: 1;
+}
+.timecode:empty {
+  display: none;
+}
+.timecode {
+  position: absolute;
+  left: var(--edge);
+  top: 25.8cqw;
+  pointer-events: none;
+  font: 650 4.45cqw/1 var(--mono);
+  letter-spacing: -0.09em;
+  color: #ff1825;
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+.timecode::after {
+  content: attr(data-ms);
+  font-size: 0.45em;
+  letter-spacing: -0.06em;
+  margin-left: 0.15em;
 }
 .fault img,
 .fault canvas {
@@ -1265,6 +1302,15 @@ html[data-mode='ai'] :is(.menu-panel.open, .command-overlay[open] .command-panel
     bottom: 3.7cqw;
     gap: 3cqw;
     font-size: clamp(9px, 2.1cqw, 12px);
+  }
+  .timecode {
+    top: 47.8cqw;
+    font-size: 5.25cqw;
+  }
+  .timecode::after {
+    display: block;
+    margin: 0.45em 0 0;
+    font-size: 0.62em;
   }
   .fault img,
   .fault canvas {

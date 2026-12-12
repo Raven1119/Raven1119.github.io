@@ -56,6 +56,7 @@
   // One unprompted acquisition. Any input immediately takes over the same integrator.
   let opening = !motion.matches && !ai() && !document.hidden,
     firstFrame,
+    lastMinute,
     releasing = false;
   function takeControl() {
     opening = false;
@@ -91,58 +92,131 @@
   const ink = '#080a0d',
     ivory = '#f8f9fb',
     crimson = '#f21a29';
-  function phasors(re, im) {
+  const hands = document.getElementById('hands');
+  const replay = document.getElementById('replay');
+  const face = hero.querySelector('.cover-art');
+  const weights = [0.039, 0.021, 0.008];
+  const lengths = [0.53, 0.8, 0.94];
+  function clockAngles(date) {
+    const seconds = date.getSeconds() + date.getMilliseconds() / 1000;
+    const minutes = date.getMinutes() + seconds / 60;
+    return [((date.getHours() % 12) + minutes / 60) / 12, minutes / 60, seconds / 60].map(
+      (turns) => turns * tau
+    );
+  }
+  function dial() {
     const f = fit(vector);
     if (!f) return;
     const { c, w } = f,
       r = w * 0.46;
-    c.translate(w * 0.5, w * 0.5);
+    c.translate(w / 2, w / 2);
     c.beginPath();
     c.arc(0, 0, r, 0, tau);
     c.fillStyle = ink;
     c.fill();
-    const n = w < 360 ? 144 : 360;
-    for (let i = 0; i < n; i++) {
-      const a = (tau * i) / n;
-      const mark = r + (i % (n / 4) === 0 ? 0.038 : i % 10 === 0 ? 0.023 : i % 5 === 0 ? 0.015 : 0.009) * w;
-      line(
-        c,
-        (r + 3) * Math.cos(a),
-        (r + 3) * Math.sin(a),
-        mark * Math.cos(a),
-        mark * Math.sin(a),
-        i % 5 ? '#7f8792' : ink,
-        i % (n / 4) === 0 ? 1.4 : 0.75
-      );
+    const steps = w < 360 ? 120 : 360;
+    for (let i = 0; i < steps; i++) {
+      const quarter = !(i % (steps / 4)),
+        hour = !(i % (steps / 12)),
+        minute = !(i % (steps / 60));
+      const mark = quarter ? 0.038 : hour ? 0.027 : minute ? 0.017 : 0.009;
+      line(c, 0, -r - 1.6, 0, -r - mark * w, minute ? ink : '#838b96', quarter ? 1.6 : hour ? 1.2 : 0.7);
+      if (minute) {
+        line(
+          c,
+          0,
+          -r * 0.972,
+          0,
+          -r * (quarter ? 0.88 : hour ? 0.91 : 0.952),
+          hour ? ivory : '#7c8087',
+          hour ? Math.max(1.55, r * 0.011) : 0.8
+        );
+      }
+      c.rotate(tau / steps);
     }
-
-    for (const p of channels) {
-      const angle = p.x - Math.PI / 2;
-      const reach = r * 0.974;
-      c.globalAlpha = 0.62;
-      line(c, 0, 0, Math.cos(angle) * reach, Math.sin(angle) * reach, ivory, 0.7);
-      c.globalAlpha = 1;
+  }
+  let clockTick;
+  function needles(date, error) {
+    const f = fit(hands);
+    if (!f) return;
+    const { c, w } = f,
+      r = w * 0.46;
+    const time = clockAngles(date);
+    const spread = clamp(error / 1.04, 0, 1);
+    const focus = (1 - spread) ** 3;
+    c.translate(w / 2, w / 2);
+    // Choose a winding only in free drift. Crossing twelve during a lock
+    // must not make a needle jump to the other side of the dial.
+    for (let i = channels.length - 1; i >= 0; i--) {
+      const p = channels[i];
+      const group = 2 - (i % 3),
+        goal = time[group];
+      const rate = (i % 2 ? 1 : -1) * (0.056 + 0.044 * Math.sin(i * 4.15));
+      const free = (i - 6.5) * 0.208 + p.x * 0.2 + (phase - origin) * rate;
+      if (p.turn == null || spread === 1) p.turn = Math.round((goal - free) / tau);
+      else p.turn += Math.round((goal - p.goal) / tau);
+      p.goal = goal;
+      const angle = goal + (free + tau * p.turn - goal) * spread;
+      const reach = r * (lengths[group] + (0.78 + 0.15 * Math.sin(i * 4.3) - lengths[group]) * spread);
+      const key = i < 3;
+      if (!key && focus > 0.995) continue;
+      const stroke = (key ? weights[group] * r * focus : 0) + (key ? 1.1 : 0.85) * spread;
       c.save();
       c.rotate(angle);
-      c.fillStyle = ivory;
-      c.fillRect(reach - 2, -1.5, 3, 3);
+      c.globalAlpha = key ? 1 - 0.27 * spread : 0.72 * (1 - focus);
+      const tail = group === 2 ? 0.18 * r * focus : 0;
+      const color = group === 2 && locked ? crimson : ivory;
+      if (key && focus > 0.15) line(c, 0, tail, 0, -reach, ink, stroke + Math.max(0.7, r * 0.004));
+      line(c, 0, tail, 0, -reach, color, Math.max(0.7, stroke));
+      if (spread > 0.01) {
+        const cap = Math.max(2.3, r * 0.016) * Math.sqrt(spread);
+        c.fillStyle = ivory;
+        c.fillRect(-cap / 2, -reach - cap / 2, cap, cap);
+      }
       c.restore();
     }
-    const a = Math.atan2(im, re) - Math.PI / 2;
-    const length = Math.hypot(im, re) * r * 0.974;
-    c.rotate(a);
-    line(c, 0, 0, length, 0, ivory, 2);
-    c.fillStyle = ivory;
-    c.fillRect(length - 3, -3, 6, 6);
+    c.fillStyle = ink;
+    c.beginPath();
+    c.arc(0, 0, Math.max(3.6, r * 0.034), 0, tau);
+    c.fill();
+    c.fillStyle = locked ? crimson : ivory;
+    const pin = Math.max(3, r * 0.033);
+    c.fillRect(-pin / 2, -pin / 2, pin, pin);
+    const stamp = locked ? date.toTimeString().slice(0, 8) : '';
+    if (stamp !== canvas.dataset.time) {
+      canvas.dataset.time = stamp;
+      if (stamp) canvas.setAttribute('aria-description', stamp);
+      else canvas.removeAttribute('aria-description');
+    }
+    clearTimeout(clockTick);
+    if (motion.matches && locked) clockTick = setTimeout(wake, 1001 - date.getMilliseconds());
   }
   // Exact critically damped step for phase error about a piecewise constant target.
   function waves(c, w, h, now, dt) {
+    const date = new Date();
+    const minute = Math.floor(date.getTime() / 60000);
+    // Reacquire once at the minute boundary, only on a resting, visible cover.
+    if (
+      lastMinute != null &&
+      minute === lastMinute + 1 &&
+      !pointer &&
+      !pinned &&
+      !motion.matches &&
+      !opening &&
+      !releasing &&
+      now - last < 200 &&
+      now - pulse > 4000
+    ) {
+      opening = true;
+      firstFrame = now - 201;
+    }
+    lastMinute = minute;
     firstFrame ??= now;
-    if (opening && locked && now - pulse > 235) {
+    if (opening && locked && now - pulse > 1530) {
       opening = false;
       releasing = true;
     }
-    if (releasing && now - pulse > 1150) releasing = false;
+    if (releasing && now - pulse > 2550) releasing = false;
     const collecting = opening && now - firstFrame > 200;
     const active = !!pointer || pinned || collecting;
     const omega = collecting ? 17 : releasing ? 7 : active ? 8.2 : 3.8;
@@ -190,7 +264,11 @@
       meter.dataset.value = value;
       meter.firstChild.nodeValue = value;
     }
-    phasors(re, im);
+    if (!mask) {
+      register();
+      dial();
+    }
+    needles(date, error);
     const narrow = w <= 760;
     const periods = narrow ? 1.37 : 2.04;
     const y = h * 0.5,
@@ -222,6 +300,10 @@
         c.strokeStyle = main ? cut : color;
         c.globalAlpha = main ? 1 : 0.24 + 0.75 * strength;
         c.lineWidth = (main ? 4 : 1.1 + strength * 1.55) * (narrow ? 0.7 : Math.max(1, w / 1600));
+        if (inside && locked) {
+          c.lineWidth *= 0.54;
+          c.globalAlpha = signal ? 1 : 0.73;
+        }
         c.stroke(path);
       }
       c.globalAlpha = 1;
@@ -233,7 +315,7 @@
           c.fill();
         }
       }
-      if (active && !collecting) {
+      if (active && !collecting && !inside) {
         const x = w * probe,
           v = at(probe, channels[6].x);
         line(c, x, 22, x, h - 5, cut, 0.8);
@@ -243,7 +325,6 @@
         c.fillText('A ' + ((y - v) / a).toFixed(3), clamp(x, 42, w - 42), 10);
       }
     }
-    if (!mask) register();
     const outside = new Path2D(mask);
     outside.rect(0, 0, w, h);
     c.save();
@@ -333,6 +414,298 @@
     previous,
     originY = 0.5,
     hit = 0;
+  // Cut the same dial into four exposures. Time is the only input to the
+  // print, so a negative time step restores the exact grain and angles.
+  const bands = [
+    [-1.1, -0.53, 1.0],
+    [-0.51, -0.17, -1.7],
+    [0.105, 0.41, 0],
+    [0.43, 1.1, 2.35]
+  ];
+  let engraving;
+  function makePrint(size) {
+    const plate = document.createElement('canvas');
+    plate.width = plate.height = size;
+    const c = plate.getContext('2d');
+    c.translate(size / 2, size / 2);
+    c.scale(size / 2, size / 2);
+    let seed = 51;
+    const noise = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    c.fillStyle = ink;
+    for (let i = 0; i < 3; i++) {
+      c.rotate(tau / 3);
+      // Interrupted arcs, cut from densely packed grains close to the tooth edge.
+      const radius = [0.91, 0.76, 0.61][i];
+      for (let j = 0; j < 122; j++) {
+        c.save();
+        c.rotate(-j * 0.013);
+        const weight = (1 - j / 122) ** 1.6;
+        const depth = weight * (j % 10 === 0 ? 0.15 : 0.065) + 0.005;
+        c.globalAlpha = Math.sqrt(weight);
+        c.fillRect(0, -radius, j % 10 === 0 ? 0.009 : 0.004, depth);
+        for (let k = 0; k < 36; k++) {
+          const a = noise();
+          c.fillRect(
+            noise() * 0.012,
+            -radius + depth * (1 + noise() ** 2 * 3),
+            0.002 + a * 0.005,
+            0.002 + a * 0.006
+          );
+        }
+        c.restore();
+      }
+      c.globalAlpha = 0.94;
+      line(c, 0, 0, 0, -radius, ink, 0.013);
+      c.fillRect(-0.014, -radius - 0.018, 0.028, 0.045);
+    }
+    return plate;
+  }
+  const timecode = fault.querySelector('.timecode');
+  function stamp(t) {
+    const date = new Date(performance.timeOrigin + t);
+    const label = date.toTimeString().slice(0, 8);
+    const ms = '.' + String(date.getMilliseconds()).padStart(3, '0');
+    if (timecode.textContent !== label) timecode.textContent = label;
+    if (timecode.dataset.ms !== ms) timecode.dataset.ms = ms;
+  }
+  function eraseStamp() {
+    if (!timecode.textContent) return;
+    timecode.textContent = '';
+    delete timecode.dataset.ms;
+  }
+  function printTime(time, scan) {
+    const f = fit(hands);
+    if (!f) return;
+    const { c, w } = f,
+      r = w * 0.46;
+    if (!engraving || engraving.width !== hands.width) engraving = makePrint(hands.width);
+    c.translate(w / 2, w / 2);
+    c.scale(r, r);
+    c.rotate(-0.502);
+    for (const [i, [start, end, rate]] of bands.entries()) {
+      c.save();
+      c.beginPath();
+      c.rect(-1.1, start, 2.2, end - start);
+      c.clip();
+      const sign = i < 2 ? 1 : -1;
+      c.beginPath();
+      c.arc(0.103 * sign, 0.028 * sign, 0.983, 0, tau);
+      c.clip();
+      c.translate([0.125, 0.033, -0.02, -0.108][i], 0);
+      c.rotate(time * 0.00036 * rate + i * 0.32);
+      c.drawImage(engraving, -1, -1, 2, 2);
+      c.restore();
+    }
+    if (scan != null) {
+      c.rotate(0.502);
+      const y = (Math.max(0, scan) % 1850) / 925 - 1;
+      const extent = Math.sqrt(1 - y * y);
+      line(c, -extent, y + 0.007, extent, y + 0.007, ink, 2.9 / r);
+      c.globalCompositeOperation = 'difference';
+      line(c, -extent, y, extent, y, '#ff111a', 1.8 / r);
+      c.globalCompositeOperation = 'source-over';
+      line(c, -extent - 0.045, y, -extent + 0.034, y, red, 1.7 / r);
+    }
+  }
+  // On the way into AI the three axes leave their common pivot and align with
+  // the cut. Reversing the protocol returns the tips to the current local time.
+  let spliceFrame;
+  function transferHands(toAI) {
+    if (!visible || motion.matches || document.hidden) return;
+    const start = performance.now();
+    const rect = face.getBoundingClientRect(),
+      disc = hands.getBoundingClientRect();
+    const r = 0.46 * disc.width,
+      x = disc.left - rect.left + disc.width / 2,
+      y = disc.top - rect.top + disc.height / 2;
+    if (!toAI) hands.style.visibility = 'hidden';
+    function draw(now) {
+      const elapsed = clamp((now - start) / (toAI ? 360 : 540), 0, 1);
+      const angles = clockAngles(new Date());
+      if (elapsed >= 1) {
+        clear(replay);
+        hands.style.visibility = '';
+        spliceFrame = 0;
+        return;
+      }
+      const f = fit(replay);
+      if (!f) {
+        hands.style.visibility = '';
+        return;
+      }
+      const { c } = f;
+      for (let i = 0; i < 3; i++) {
+        const u = clamp((elapsed - i * 0.055) / 0.86, 0, 1);
+        const a = toAI ? u * u * (3 - 2 * u) : (1 - u) ** 3;
+        const angle = angles[i];
+        const dx = lengths[i] * Math.sin(angle),
+          dy = -lengths[i] * Math.cos(angle);
+        const side = i - 1;
+        c.save();
+        c.translate(x, y);
+        c.scale(r, r);
+        if (toAI) c.globalAlpha = Math.min(1, (1 - elapsed) * 5);
+        const counter = (1 - a) * (i === 2 ? 0.18 : 0);
+        const originX = a * (-2.06 + side * 0.18) - counter * Math.sin(angle),
+          originY = a * (1.4 + side * 0.19) + counter * Math.cos(angle);
+        const endX = (1 - a) * dx + a * 1.58,
+          endY = (1 - a) * dy + a * (-0.96 + side * 0.25);
+        const thickness = (1 - a) * weights[i] + a * 0.06;
+        line(c, originX, originY, endX, endY, ink, thickness + 0.014);
+        line(c, originX, originY, endX, endY, i === 2 ? red : ivory, thickness);
+        c.restore();
+      }
+      spliceFrame = requestAnimationFrame(draw);
+    }
+    spliceFrame = requestAnimationFrame(draw);
+  }
+  const windowMs = 3200;
+  // Only the last 3.2 s of local coordinates on the cover are retained.
+  const history = [];
+  let frozenAt, rewind, rewindFrame, liveFrame, lastPrint, frozenSample;
+  function record(e) {
+    if (motion.matches || !visible || !ai()) return;
+    const rect = face.getBoundingClientRect(),
+      disc = hands.getBoundingClientRect();
+    const now = performance.now();
+    const x = (e.clientX - rect.left) / rect.width,
+      y = (e.clientY - rect.top) / rect.height;
+    const inside =
+      Math.hypot(e.clientX - disc.left - disc.width / 2, e.clientY - disc.top - disc.height / 2) <
+      disc.width * 0.46;
+    if (inside && frozenAt == null) {
+      frozenAt = lastPrint ?? now;
+      frozenSample = now;
+      trigger(e, false);
+    }
+    if (!inside) frozenAt = null;
+    if (rewind) return;
+    const prev = history.at(-1);
+    if (prev && (now - prev.t < 8 || (x === prev.x && y === prev.y))) return;
+    history.push({ x, y, t: now });
+  }
+  function live(now) {
+    liveFrame = 0;
+    if (!visible || !ai() || document.hidden || motion.matches || rewind) return;
+    if (lastPrint == null || now - lastDraw > 32) {
+      while (history.length && history[0].t < now - windowMs) history.shift();
+      if (previous && now - previous.timeStamp > windowMs) previous = null;
+      lastPrint = frozenAt ?? now;
+      if (frozenAt == null) eraseStamp();
+      else stamp(frozenAt);
+      printTime(lastPrint, frozenAt == null ? null : now - frozenSample);
+      lastDraw = now;
+    }
+    liveFrame = requestAnimationFrame(live);
+  }
+  let lastDraw = 0;
+  function startLive() {
+    if (!ai() || document.hidden || !visible || rewind || liveFrame) return;
+    if (motion.matches) printTime(0, null);
+    else liveFrame = requestAnimationFrame(live);
+  }
+  function ghost(c, w, h, samples, at, opacity) {
+    if (!samples.length) return;
+    // Interpolate the original event intervals backwards, preserving pauses.
+    let k = 0;
+    while (k < samples.length - 1 && samples[k + 1].t < at) k++;
+    const a = samples[k],
+      b = samples[k + 1] ?? a;
+    const u = clamp((at - a.t) / (b.t - a.t || 1), 0, 1);
+    const x = (a.x + (b.x - a.x) * u) * w,
+      y = (a.y + (b.y - a.y) * u) * h;
+    c.save();
+    c.translate(x, y);
+    let px = 0,
+      py = 0;
+    for (let i = k + 1; i < samples.length; i++) {
+      const p = samples[i];
+      if (p.t > at + 290) break;
+      const dx = p.x * w - x,
+        dy = p.y * h - y;
+      c.globalAlpha = (1 - (p.t - at) / 290) * opacity;
+      line(c, px, py, dx, dy, ink, 4.5);
+      line(c, px, py, dx, dy, ivory, 1.9);
+      if (i % 5 === 0) {
+        c.fillStyle = red;
+        c.fillRect(dx - 2, dy - 2, 4, 4);
+      }
+      px = dx;
+      py = dy;
+    }
+    c.globalAlpha = opacity;
+    for (const [color, weight] of [
+      [ink, 4],
+      [ivory, 1.5]
+    ]) {
+      line(c, -11, 0, 11, 0, color, weight);
+      line(c, 0, -11, 0, 11, color, weight);
+    }
+    c.fillStyle = red;
+    c.fillRect(-2, -2, 4, 4);
+    c.restore();
+  }
+  function reverse(now) {
+    rewindFrame = 0;
+    const { start, from, samples, duration } = rewind;
+    const u = clamp((now - start) / duration, 0, 1);
+    if (u === 1) {
+      clear(replay);
+      rewind = null;
+      if (frozenAt != null) frozenAt = now;
+      lastPrint = null;
+      startLive();
+      return;
+    }
+    stamp(from - windowMs * u);
+    printTime(from - windowMs * u, null);
+    const f = fit(replay);
+    if (f && samples.length) {
+      const span = samples.at(-1).t - samples[0].t;
+      const at = samples.at(-1).t - u * span;
+      ghost(f.c, f.w, f.h, samples, at, Math.min(1, u * 6, (1 - u) * 10));
+    }
+    rewindFrame = requestAnimationFrame(reverse);
+  }
+  function playBack(e) {
+    if (motion.matches || !ai() || !visible || document.hidden || rewind) return;
+    cancelAnimationFrame(spliceFrame);
+    const now = performance.now();
+    const samples = history.filter((p) => p.t >= now - windowMs);
+    history.length = 0;
+    if (e && samples.length === 0) {
+      const rect = face.getBoundingClientRect();
+      samples.push({
+        x: (e.clientX - rect.left) / rect.width,
+        y: (e.clientY - rect.top) / rect.height,
+        t: now
+      });
+    }
+    // Don't spend the rewind on a long stationary hold before the click.
+    while (
+      samples.length > 1 &&
+      Math.hypot(samples.at(-1).x - samples.at(-2).x, samples.at(-1).y - samples.at(-2).y) < 0.002
+    )
+      samples.pop();
+    trigger(e, true);
+    rewind = { start: now + 140, from: lastPrint ?? now, samples, duration: 1490 };
+    rewindFrame = requestAnimationFrame(reverse);
+  }
+  function clear(el) {
+    const c = el.getContext('2d');
+    c.resetTransform();
+    c.clearRect(0, 0, el.width, el.height);
+  }
+  function stopTime() {
+    cancelAnimationFrame(liveFrame);
+    cancelAnimationFrame(rewindFrame);
+    rewindFrame = liveFrame = 0;
+    history.length = 0;
+    lastPrint = rewind = frozenAt = previous = null;
+    eraseStamp();
+    clear(hands);
+    clear(replay);
+  }
   // Three independently timed cuts, each following a curved path across the original print.
   // Draw the displaced strips from the source texture so the grain separates at the cut edges.
   function scratch(c, w, h, elapsed) {
@@ -496,7 +869,7 @@
       if (!start) fault.dataset.fractures = String(Number(fault.dataset.fractures || 0) + 1);
       transmit('strike');
     } else {
-      if (now - strike < 650 || now - entrance < 350) return;
+      if (now - strike < 650 || now - entrance < 350 || rewind) return;
       entrance = now;
     }
     hit = y;
@@ -504,22 +877,29 @@
   }
   fault.addEventListener('pointerenter', (e) => {
     previous = null;
-    if (e.pointerType !== 'touch') trigger(e, false);
+    if (e.pointerType !== 'touch') record(e);
   });
+  fault.addEventListener('pointerdown', record);
+  function leave() {
+    frozenAt = previous = null;
+  }
+  fault.addEventListener('pointerleave', leave);
+  fault.addEventListener('pointercancel', leave);
   fault.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    if (previous) {
+    record(e);
+    if (e.pointerType === 'touch' || motion.matches) return;
+    if (previous && !rewind) {
       const speed = Math.hypot(e.clientX - previous.clientX, e.clientY - previous.clientY);
       if (speed > 18 && speed > 1.25 * (e.timeStamp - previous.timeStamp) && performance.now() - strike > 730)
         trigger(e, true);
     }
-    previous = e;
+    previous = { clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp };
   });
-  fault.addEventListener('click', (e) => trigger(e, true));
+  fault.addEventListener('click', (e) => playBack(e.detail ? e : null));
   fault.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (!e.repeat) trigger(null, true);
+      if (!e.repeat) playBack(null);
     }
   });
   function openFault() {
@@ -530,6 +910,7 @@
   image.addEventListener('load', openFault, { once: true });
   function resetView() {
     clearTimeout(firstCut);
+    clearTimeout(clockTick);
     takeControl();
     mask = null;
     pinned = false;
@@ -539,10 +920,24 @@
     hero.classList.remove('pulse', 'coupled');
     transmit();
     stopCut();
+    cancelAnimationFrame(spliceFrame);
+    hands.style.visibility = '';
+    stopTime();
+    startLive();
     wake();
   }
   document.addEventListener('modechange', () => {
     resetView();
+    transferHands(ai());
+    if (!ai() && visible && !motion.matches) {
+      channels.forEach((p) => {
+        p.x = 0;
+        p.v = 0;
+      });
+      opening = true;
+      locked = false;
+      firstFrame = performance.now() - 201;
+    }
     if (ai() && visible) {
       transmit('cut');
       openFault();
@@ -551,19 +946,26 @@
   motion.addEventListener('change', resetView);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) resetView();
-    else wake();
+    else {
+      wake();
+      startLive();
+    }
   });
   document.fonts.ready.then(wake);
   new ResizeObserver(() => {
     mask = null;
     wake();
   }).observe(canvas);
+  new ResizeObserver(() => {
+    if (ai() && motion.matches && visible) printTime(0, null);
+  }).observe(hands);
   let firstVisit = true;
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (firstVisit && visible) openFault();
     firstVisit = false;
     if (!visible) resetView();
+    else startLive();
     wake();
-  }).observe(hero);
+  }).observe(face);
 })();
